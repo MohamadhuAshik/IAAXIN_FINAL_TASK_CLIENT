@@ -17,6 +17,8 @@ import {
   Typography,
 } from '@mui/material';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -29,6 +31,10 @@ import ViewInArRoundedIcon from '@mui/icons-material/ViewInArRounded';
 const DRAWER_EXPANDED = 232;
 const DRAWER_COLLAPSED = 68;
 
+const COMPLIANCE_NAV = [
+  { id: 'compliance-calendar', label: 'Compliance Calendar', icon: <CalendarMonthOutlinedIcon fontSize="small" /> },
+];
+
 const SETTINGS_NAV = [
   { id: 'gst-settings', label: 'GST Settings', icon: <TuneOutlinedIcon fontSize="small" /> },
   { id: 'gstin-registry', label: 'GSTIN Registry', icon: <StorefrontOutlinedIcon fontSize="small" /> },
@@ -38,22 +44,24 @@ const SETTINGS_NAV = [
 export function CrmLayout({
   activeRoute,
   onNavigate,
+  breadcrumbSection = 'Settings',
   breadcrumbLabel,
   children,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [complianceOpen, setComplianceOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(true);
 
   const drawerWidth = collapsed ? DRAWER_COLLAPSED : DRAWER_EXPANDED;
 
-  const handleSettingsToggle = (isMobile) => {
+  const handleGroupToggle = (isMobile, setter) => {
     if (!isMobile && collapsed) {
       setCollapsed(false);
-      setSettingsOpen(true);
+      setter(true);
       return;
     }
-    setSettingsOpen((prev) => !prev);
+    setter((prev) => !prev);
   };
 
   const renderSidebar = (isMobile = false) => {
@@ -124,95 +132,167 @@ export function CrmLayout({
 
         <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
 
-        {/* Settings Dropdown + 3 Children */}
-        <Box sx={{ flex: 1, px: mini ? 1 : 1.5, py: 1.75 }}>
-          <Tooltip title={mini ? 'Settings' : ''} placement="right">
-            <ListItemButton
-              onClick={() => handleSettingsToggle(isMobile)}
-              sx={{
-                borderRadius: 1.75,
-                py: 0.9,
-                px: mini ? 0 : 1.5,
-                justifyContent: mini ? 'center' : 'space-between',
-                color: '#FFFFFF',
-                bgcolor: 'rgba(79, 70, 229, 0.28)',
-                border: '1px solid rgba(129, 140, 248, 0.3)',
-                '&:hover': {
-                  bgcolor: 'rgba(79, 70, 229, 0.38)',
-                },
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                <SettingsOutlinedIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
-                {!mini && (
-                  <Typography sx={{ fontSize: '0.83rem', fontWeight: 600 }}>
-                    Settings
-                  </Typography>
-                )}
-              </Box>
-              {!mini &&
-                (settingsOpen ? (
-                  <ExpandLessIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
-                ) : (
-                  <ExpandMoreIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
-                ))}
-            </ListItemButton>
-          </Tooltip>
+        {/* Compliance + Settings Dropdowns */}
+        <Box sx={{ flex: 1, px: mini ? 1 : 1.5, py: 1.75, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box>
+            <Tooltip title={mini ? 'Compliance' : ''} placement="right">
+              <ListItemButton
+                onClick={() => handleGroupToggle(isMobile, setComplianceOpen)}
+                sx={{
+                  borderRadius: 1.75,
+                  py: 0.9,
+                  px: mini ? 0 : 1.5,
+                  justifyContent: mini ? 'center' : 'space-between',
+                  color: '#FFFFFF',
+                  bgcolor: activeRoute === 'compliance-calendar' ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
+                  border: activeRoute === 'compliance-calendar' ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
+                  '&:hover': { bgcolor: 'rgba(79, 70, 229, 0.32)' },
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                  <EventNoteOutlinedIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
+                  {!mini && (
+                    <Typography sx={{ fontSize: '0.83rem', fontWeight: 600 }}>
+                      Compliance
+                    </Typography>
+                  )}
+                </Box>
+                {!mini &&
+                  (complianceOpen ? (
+                    <ExpandLessIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
+                  ) : (
+                    <ExpandMoreIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
+                  ))}
+              </ListItemButton>
+            </Tooltip>
 
-          <Collapse in={!mini && settingsOpen} timeout="auto" unmountOnExit>
-            <List
-              disablePadding
-              sx={{
-                mt: 0.75,
-                pl: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 0.4,
-              }}
-            >
-              {SETTINGS_NAV.map((item) => {
-                const active = activeRoute === item.id;
-                return (
-                  <ListItemButton
-                    key={item.id}
-                    onClick={() => {
-                      onNavigate(item.id);
-                      setMobileOpen(false);
-                    }}
-                    sx={{
-                      borderRadius: 1.75,
-                      py: 0.8,
-                      px: 1.5,
-                      color: active ? '#FFFFFF' : '#94A3B8',
-                      bgcolor: active ? 'rgba(79, 70, 229, 0.35)' : 'transparent',
-                      borderLeft: active ? '3px solid #818CF8' : '3px solid transparent',
-                      '&:hover': {
-                        bgcolor: active ? 'rgba(79, 70, 229, 0.42)' : 'rgba(255,255,255,0.06)',
-                        color: '#FFFFFF',
-                      },
-                    }}
-                  >
-                    <ListItemIcon
+            <Collapse in={!mini && complianceOpen} timeout="auto" unmountOnExit>
+              <List disablePadding sx={{ mt: 0.75, pl: 1, display: 'flex', flexDirection: 'column', gap: 0.4 }}>
+                {COMPLIANCE_NAV.map((item) => {
+                  const active = activeRoute === item.id;
+                  return (
+                    <ListItemButton
+                      key={item.id}
+                      onClick={() => {
+                        onNavigate(item.id);
+                        setMobileOpen(false);
+                      }}
                       sx={{
-                        minWidth: 30,
-                        color: active ? '#C7D2FE' : 'inherit',
+                        borderRadius: 1.75,
+                        py: 0.8,
+                        px: 1.5,
+                        color: active ? '#FFFFFF' : '#94A3B8',
+                        bgcolor: active ? 'rgba(79, 70, 229, 0.35)' : 'transparent',
+                        borderLeft: active ? '3px solid #818CF8' : '3px solid transparent',
+                        '&:hover': {
+                          bgcolor: active ? 'rgba(79, 70, 229, 0.42)' : 'rgba(255,255,255,0.06)',
+                          color: '#FFFFFF',
+                        },
                       }}
                     >
-                      {item.icon}
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={item.label}
-                      primaryTypographyProps={{
-                        fontSize: '0.8rem',
-                        fontWeight: active ? 600 : 500,
-                        noWrap: true,
+                      <ListItemIcon sx={{ minWidth: 30, color: active ? '#C7D2FE' : 'inherit' }}>
+                        {item.icon}
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={item.label}
+                        primaryTypographyProps={{ fontSize: '0.8rem', fontWeight: active ? 600 : 500, noWrap: true }}
+                      />
+                    </ListItemButton>
+                  );
+                })}
+              </List>
+            </Collapse>
+          </Box>
+
+          <Box>
+            <Tooltip title={mini ? 'Settings' : ''} placement="right">
+              <ListItemButton
+                onClick={() => handleGroupToggle(isMobile, setSettingsOpen)}
+                sx={{
+                  borderRadius: 1.75,
+                  py: 0.9,
+                  px: mini ? 0 : 1.5,
+                  justifyContent: mini ? 'center' : 'space-between',
+                  color: '#FFFFFF',
+                  bgcolor: activeRoute !== 'compliance-calendar' ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
+                  border: activeRoute !== 'compliance-calendar' ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
+                  '&:hover': {
+                    bgcolor: 'rgba(79, 70, 229, 0.38)',
+                  },
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                  <SettingsOutlinedIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
+                  {!mini && (
+                    <Typography sx={{ fontSize: '0.83rem', fontWeight: 600 }}>
+                      Settings
+                    </Typography>
+                  )}
+                </Box>
+                {!mini &&
+                  (settingsOpen ? (
+                    <ExpandLessIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
+                  ) : (
+                    <ExpandMoreIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
+                  ))}
+              </ListItemButton>
+            </Tooltip>
+
+            <Collapse in={!mini && settingsOpen} timeout="auto" unmountOnExit>
+              <List
+                disablePadding
+                sx={{
+                  mt: 0.75,
+                  pl: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.4,
+                }}
+              >
+                {SETTINGS_NAV.map((item) => {
+                  const active = activeRoute === item.id;
+                  return (
+                    <ListItemButton
+                      key={item.id}
+                      onClick={() => {
+                        onNavigate(item.id);
+                        setMobileOpen(false);
                       }}
-                    />
-                  </ListItemButton>
-                );
-              })}
-            </List>
-          </Collapse>
+                      sx={{
+                        borderRadius: 1.75,
+                        py: 0.8,
+                        px: 1.5,
+                        color: active ? '#FFFFFF' : '#94A3B8',
+                        bgcolor: active ? 'rgba(79, 70, 229, 0.35)' : 'transparent',
+                        borderLeft: active ? '3px solid #818CF8' : '3px solid transparent',
+                        '&:hover': {
+                          bgcolor: active ? 'rgba(79, 70, 229, 0.42)' : 'rgba(255,255,255,0.06)',
+                          color: '#FFFFFF',
+                        },
+                      }}
+                    >
+                      <ListItemIcon
+                        sx={{
+                          minWidth: 30,
+                          color: active ? '#C7D2FE' : 'inherit',
+                        }}
+                      >
+                        {item.icon}
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={item.label}
+                        primaryTypographyProps={{
+                          fontSize: '0.8rem',
+                          fontWeight: active ? 600 : 500,
+                          noWrap: true,
+                        }}
+                      />
+                    </ListItemButton>
+                  );
+                })}
+              </List>
+            </Collapse>
+          </Box>
         </Box>
       </Box>
     );
@@ -331,10 +411,12 @@ export function CrmLayout({
               underline="hover"
               color="text.secondary"
               sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
-              onClick={() => onNavigate('gst-settings')}
+              onClick={() => onNavigate(breadcrumbSection === 'Compliance' ? 'compliance-calendar' : 'gst-settings')}
             >
-              <SettingsOutlinedIcon sx={{ mr: 0.5, fontSize: 14 }} />
-              Settings
+              {breadcrumbSection === 'Compliance'
+                ? <EventNoteOutlinedIcon sx={{ mr: 0.5, fontSize: 14 }} />
+                : <SettingsOutlinedIcon sx={{ mr: 0.5, fontSize: 14 }} />}
+              {breadcrumbSection}
             </Link>
             <Typography color="text.primary" sx={{ fontSize: '0.75rem', fontWeight: 600 }}>
               {breadcrumbLabel}

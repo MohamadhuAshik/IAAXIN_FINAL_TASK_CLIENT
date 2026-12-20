@@ -25,4 +25,24 @@ export const gstApi = {
     apiClient.post(`${GST_PREFIX}/gstins/${encodeURIComponent(gstin)}/refresh`),
   deleteGstin: (gstin) =>
     apiClient.delete(`${GST_PREFIX}/gstins/${encodeURIComponent(gstin)}`),
+
+  // Compliance Calendar (Phase 1, Build Plan #9)
+  listCalendar: (filters = {}) => {
+    const params = Object.fromEntries(
+      Object.entries(filters).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/calendar`, { params });
+  },
+  generateCalendar: (payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/calendar/generate`, payload),
+  extendCalendarDueDate: (gstin, returnType, period, payload) =>
+    apiClient.patch(
+      `${GST_PREFIX}/calendar/${encodeURIComponent(gstin)}/${encodeURIComponent(returnType)}/${encodeURIComponent(period)}/extend`,
+      payload,
+    ),
+  updateCalendarStatus: (gstin, returnType, period, payload) =>
+    apiClient.patch(
+      `${GST_PREFIX}/calendar/${encodeURIComponent(gstin)}/${encodeURIComponent(returnType)}/${encodeURIComponent(period)}/status`,
+      payload,
+    ),
 };
