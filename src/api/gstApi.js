@@ -45,4 +45,31 @@ export const gstApi = {
       `${GST_PREFIX}/calendar/${encodeURIComponent(gstin)}/${encodeURIComponent(returnType)}/${encodeURIComponent(period)}/status`,
       payload,
     ),
+
+  // GST Notices Register (Phase 1, Build Plan #10)
+  listNotices: (filters = {}) => {
+    const params = Object.fromEntries(
+      Object.entries(filters).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/notices`, { params });
+  },
+  createNotice: (payload) => apiClient.post(`${GST_PREFIX}/notices`, payload),
+  updateNotice: (noticeId, payload) =>
+    apiClient.patch(`${GST_PREFIX}/notices/${encodeURIComponent(noticeId)}`, payload),
+  deleteNotice: (noticeId) =>
+    apiClient.delete(`${GST_PREFIX}/notices/${encodeURIComponent(noticeId)}`),
+
+  // Alerts & Notifications (Phase 1, Build Plan #11)
+  listNotifications: (filters = {}) => {
+    const params = Object.fromEntries(
+      Object.entries(filters).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/notifications`, { params });
+  },
+  markNotificationRead: (notificationId, read = true) =>
+    apiClient.patch(`${GST_PREFIX}/notifications/${encodeURIComponent(notificationId)}/read`, { read }),
+  markAllNotificationsRead: (payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/notifications/read-all`, payload),
+  runDueReminders: (payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/notifications/run-reminders`, payload),
 };

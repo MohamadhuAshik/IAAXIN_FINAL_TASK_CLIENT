@@ -37,3 +37,47 @@ export const GST_SETTINGS_DEFAULTS = {
 };
 
 export const GSTIN_FORMAT_REGEX = /^[0-9A-Z]{15}$/;
+
+export const NOTICE_TYPES = [
+  'ASMT-10',
+  'ASMT-14',
+  'DRC-01',
+  'DRC-01A',
+  'DRC-01B',
+  'DRC-01C',
+  'SCN',
+  'GSTR-3A',
+  'REG-03',
+  'REG-17',
+  'REG-18',
+  'RFD-08',
+  'RFD-09',
+  'ADT-01',
+  'ADT-03',
+  'Other',
+];
+
+export const NOTICE_STATUSES = ['Open', 'In Progress', 'Replied', 'Closed', 'Appealed'];
+
+export const NOTICE_RETURN_TYPES = [
+  'GSTR-1',
+  'GSTR-3B',
+  'GSTR-2B',
+  'GSTR-9',
+  'GSTR-9C',
+  'IFF',
+  'CMP-08',
+  'GSTR-4',
+  'GSTR-6',
+  'Other',
+];
+
+export const GST_ACTS = ['CGST / SGST', 'IGST', 'CGST', 'SGST', 'UTGST', 'GST Cess', 'All Acts'];
+
+export const NOTIFICATION_CATEGORY_LABELS = {
+  calendar_due: 'Return Due Date',
+  notice_due: 'GST Notice',
+  books_mismatch: 'Books Check',
+  einvoice_failed: 'e-Invoice',
+  general: 'General',
+};

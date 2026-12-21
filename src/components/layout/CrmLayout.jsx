@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import {
   AppBar,
+  Badge,
   Box,
   Breadcrumbs,
+  Button,
+  Chip,
   Collapse,
   Divider,
   Drawer,
@@ -12,6 +15,8 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Popover,
+  Stack,
   Toolbar,
   Tooltip,
   Typography,
@@ -21,19 +26,28 @@ import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
+import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import ViewInArRoundedIcon from '@mui/icons-material/ViewInArRounded';
+import { useMarkAllNotificationsRead, useNotifications } from '../../hooks/useNotifications.js';
 
 const DRAWER_EXPANDED = 232;
 const DRAWER_COLLAPSED = 68;
 
 const COMPLIANCE_NAV = [
   { id: 'compliance-calendar', label: 'Compliance Calendar', icon: <CalendarMonthOutlinedIcon fontSize="small" /> },
+  { id: 'gst-notices', label: 'GST Notices', icon: <GavelOutlinedIcon fontSize="small" /> },
+  { id: 'gst-notice-guide', label: 'Notice Types Guide', icon: <MenuBookOutlinedIcon fontSize="small" /> },
+  { id: 'notifications', label: 'Notification Centre', icon: <NotificationsNoneOutlinedIcon fontSize="small" /> },
 ];
+
+const COMPLIANCE_ROUTES = new Set(COMPLIANCE_NAV.map((item) => item.id));
 
 const SETTINGS_NAV = [
   { id: 'gst-settings', label: 'GST Settings', icon: <TuneOutlinedIcon fontSize="small" /> },
@@ -52,6 +66,13 @@ export function CrmLayout({
   const [collapsed, setCollapsed] = useState(false);
   const [complianceOpen, setComplianceOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(true);
+  const [bellAnchor, setBellAnchor] = useState(null);
+
+  const { data: notifData } = useNotifications({ unread_only: 'true', limit: 5 });
+  const markAllReadMutation = useMarkAllNotificationsRead();
+  const unreadCount = notifData?.unread_count ?? 0;
+  const recentUnread = notifData?.items || [];
+  const inComplianceSection = COMPLIANCE_ROUTES.has(activeRoute);
 
   const drawerWidth = collapsed ? DRAWER_COLLAPSED : DRAWER_EXPANDED;
 
@@ -144,8 +165,8 @@ export function CrmLayout({
                   px: mini ? 0 : 1.5,
                   justifyContent: mini ? 'center' : 'space-between',
                   color: '#FFFFFF',
-                  bgcolor: activeRoute === 'compliance-calendar' ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
-                  border: activeRoute === 'compliance-calendar' ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
+                  bgcolor: inComplianceSection ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
+                  border: inComplianceSection ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
                   '&:hover': { bgcolor: 'rgba(79, 70, 229, 0.32)' },
                 }}
               >
@@ -197,6 +218,21 @@ export function CrmLayout({
                         primary={item.label}
                         primaryTypographyProps={{ fontSize: '0.8rem', fontWeight: active ? 600 : 500, noWrap: true }}
                       />
+                      {item.id === 'notifications' && unreadCount > 0 && (
+                        <Chip
+                          size="small"
+                          label={unreadCount}
+                          sx={{
+                            height: 18,
+                            minWidth: 22,
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            bgcolor: '#EF4444',
+                            color: '#FFFFFF',
+                            '& .MuiChip-label': { px: 0.75 },
+                          }}
+                        />
+                      )}
                     </ListItemButton>
                   );
                 })}
@@ -214,8 +250,8 @@ export function CrmLayout({
                   px: mini ? 0 : 1.5,
                   justifyContent: mini ? 'center' : 'space-between',
                   color: '#FFFFFF',
-                  bgcolor: activeRoute !== 'compliance-calendar' ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
-                  border: activeRoute !== 'compliance-calendar' ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
+                  bgcolor: !inComplianceSection ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
+                  border: !inComplianceSection ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
                   '&:hover': {
                     bgcolor: 'rgba(79, 70, 229, 0.38)',
                   },
@@ -366,31 +402,108 @@ export function CrmLayout({
               </IconButton>
             </Box>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box
-                sx={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 1.5,
-                  bgcolor: 'primary.light',
-                  color: 'primary.main',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Tooltip title="Notifications">
+                <IconButton
+                  size="small"
+                  onClick={(e) => setBellAnchor(e.currentTarget)}
+                  aria-label="Open notifications"
+                  sx={{ color: 'text.secondary' }}
+                >
+                  <Badge badgeContent={unreadCount} color="error" max={99}>
+                    <NotificationsNoneOutlinedIcon fontSize="small" />
+                  </Badge>
+                </IconButton>
+              </Tooltip>
+
+              <Popover
+                open={Boolean(bellAnchor)}
+                anchorEl={bellAnchor}
+                onClose={() => setBellAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                slotProps={{ paper: { sx: { width: 340, mt: 1, p: 1.5 } } }}
               >
-                <ViewInArRoundedIcon sx={{ fontSize: 16 }} />
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 0.5, pb: 1 }}>
+                  <Typography fontWeight={700} fontSize="0.86rem">
+                    Unread Alerts ({unreadCount})
+                  </Typography>
+                  {unreadCount > 0 && (
+                    <Button
+                      size="small"
+                      disabled={markAllReadMutation.isPending}
+                      onClick={() => markAllReadMutation.mutate({})}
+                    >
+                      Mark all read
+                    </Button>
+                  )}
+                </Stack>
+                <Divider />
+                {recentUnread.length === 0 ? (
+                  <Typography variant="body2" color="text.secondary" sx={{ py: 2.5, textAlign: 'center' }}>
+                    All caught up — no unread alerts.
+                  </Typography>
+                ) : (
+                  <List dense disablePadding sx={{ my: 0.5 }}>
+                    {recentUnread.map((alert) => (
+                      <ListItemButton
+                        key={alert.notification_id}
+                        sx={{ borderRadius: 1.5, alignItems: 'flex-start', py: 0.85 }}
+                        onClick={() => {
+                          setBellAnchor(null);
+                          onNavigate('notifications');
+                        }}
+                      >
+                        <ListItemText
+                          primary={alert.title}
+                          secondary={alert.message}
+                          primaryTypographyProps={{ fontSize: '0.8rem', fontWeight: 600 }}
+                          secondaryTypographyProps={{ fontSize: '0.73rem', noWrap: true }}
+                        />
+                      </ListItemButton>
+                    ))}
+                  </List>
+                )}
+                <Divider />
+                <Button
+                  fullWidth
+                  size="small"
+                  sx={{ mt: 1 }}
+                  onClick={() => {
+                    setBellAnchor(null);
+                    onNavigate('notifications');
+                  }}
+                >
+                  Open Notification Centre
+                </Button>
+              </Popover>
+
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box
+                  sx={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 1.5,
+                    bgcolor: 'primary.light',
+                    color: 'primary.main',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <ViewInArRoundedIcon sx={{ fontSize: 16 }} />
+                </Box>
+                <Typography
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: '0.92rem',
+                    color: 'text.primary',
+                    letterSpacing: '0.02em',
+                  }}
+                >
+                  NDE GST
+                </Typography>
               </Box>
-              <Typography
-                sx={{
-                  fontWeight: 700,
-                  fontSize: '0.92rem',
-                  color: 'text.primary',
-                  letterSpacing: '0.02em',
-                }}
-              >
-                NDE GST
-              </Typography>
             </Box>
           </Toolbar>
         </AppBar>

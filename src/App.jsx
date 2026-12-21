@@ -2,14 +2,20 @@ import { useState } from 'react';
 import { CrmLayout } from './components/layout/CrmLayout.jsx';
 import { BusinessProfilePage } from './pages/BusinessProfilePage.jsx';
 import { ComplianceCalendarPage } from './pages/ComplianceCalendarPage.jsx';
+import { GstNoticeGuidePage } from './pages/GstNoticeGuidePage.jsx';
 import { GstSettingsPage } from './pages/GstSettingsPage.jsx';
 import { GstinRegistryPage } from './pages/GstinRegistryPage.jsx';
+import { NoticesPage } from './pages/NoticesPage.jsx';
+import { NotificationsPage } from './pages/NotificationsPage.jsx';
 
 const ROUTE_META = {
   'gst-settings': { section: 'Settings', label: 'GST Settings' },
   'gstin-registry': { section: 'Settings', label: 'GSTIN Registry' },
   'business-profile': { section: 'Settings', label: 'Business Profile' },
   'compliance-calendar': { section: 'Compliance', label: 'Compliance Calendar' },
+  'gst-notices': { section: 'Compliance', label: 'GST Notices' },
+  'gst-notice-guide': { section: 'Compliance', label: 'Notice Types Guide' },
+  notifications: { section: 'Compliance', label: 'Notification Centre' },
 };
 
 export default function App() {
@@ -32,6 +38,15 @@ export default function App() {
       )}
       {activeRoute === 'compliance-calendar' && (
         <ComplianceCalendarPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+      )}
+      {activeRoute === 'gst-notices' && (
+        <NoticesPage onOpenGuide={() => setActiveRoute('gst-notice-guide')} />
+      )}
+      {activeRoute === 'gst-notice-guide' && (
+        <GstNoticeGuidePage onNavigate={setActiveRoute} />
+      )}
+      {activeRoute === 'notifications' && (
+        <NotificationsPage onNavigate={setActiveRoute} />
       )}
     </CrmLayout>
   );
