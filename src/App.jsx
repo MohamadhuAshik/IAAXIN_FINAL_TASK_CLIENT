@@ -7,12 +7,14 @@ import { GstSettingsPage } from './pages/GstSettingsPage.jsx';
 import { GstinRegistryPage } from './pages/GstinRegistryPage.jsx';
 import { NoticesPage } from './pages/NoticesPage.jsx';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { ReturnHistoryPage } from './pages/ReturnHistoryPage.jsx';
 
 const ROUTE_META = {
   'gst-settings': { section: 'Settings', label: 'GST Settings' },
   'gstin-registry': { section: 'Settings', label: 'GSTIN Registry' },
   'business-profile': { section: 'Settings', label: 'Business Profile' },
   'compliance-calendar': { section: 'Compliance', label: 'Compliance Calendar' },
+  'return-history': { section: 'Compliance', label: 'Return History' },
   'gst-notices': { section: 'Compliance', label: 'GST Notices' },
   'gst-notice-guide': { section: 'Compliance', label: 'Notice Types Guide' },
   notifications: { section: 'Compliance', label: 'Notification Centre' },
@@ -39,6 +41,7 @@ export default function App() {
       {activeRoute === 'compliance-calendar' && (
         <ComplianceCalendarPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
+      {activeRoute === 'return-history' && <ReturnHistoryPage />}
       {activeRoute === 'gst-notices' && (
         <NoticesPage onOpenGuide={() => setActiveRoute('gst-notice-guide')} />
       )}

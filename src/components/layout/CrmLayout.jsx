@@ -27,6 +27,7 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
@@ -42,6 +43,7 @@ const DRAWER_COLLAPSED = 68;
 
 const COMPLIANCE_NAV = [
   { id: 'compliance-calendar', label: 'Compliance Calendar', icon: <CalendarMonthOutlinedIcon fontSize="small" /> },
+  { id: 'return-history', label: 'Return History', icon: <HistoryOutlinedIcon fontSize="small" /> },
   { id: 'gst-notices', label: 'GST Notices', icon: <GavelOutlinedIcon fontSize="small" /> },
   { id: 'gst-notice-guide', label: 'Notice Types Guide', icon: <MenuBookOutlinedIcon fontSize="small" /> },
   { id: 'notifications', label: 'Notification Centre', icon: <NotificationsNoneOutlinedIcon fontSize="small" /> },

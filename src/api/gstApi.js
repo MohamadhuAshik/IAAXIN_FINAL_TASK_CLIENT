@@ -72,4 +72,33 @@ export const gstApi = {
     apiClient.post(`${GST_PREFIX}/notifications/read-all`, payload),
   runDueReminders: (payload = {}) =>
     apiClient.post(`${GST_PREFIX}/notifications/run-reminders`, payload),
+
+  // Return History & Exports (Phase 3, Build Plan #19)
+  listReturnHistory: (filters = {}) => {
+    const params = Object.fromEntries(
+      Object.entries(filters).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/returns`, { params });
+  },
+  getReturnHistoryDetail: (returnType, gstin, period) =>
+    apiClient.get(
+      `${GST_PREFIX}/returns/${encodeURIComponent(returnType)}/${encodeURIComponent(gstin)}/${encodeURIComponent(period)}`,
+    ),
+  generateGstr1Draft: (gstin, period) =>
+    apiClient.get(`${GST_PREFIX}/returns/gstr1`, { params: { gstin, period } }),
+  generateGstr3bDraft: (gstin, period) =>
+    apiClient.get(`${GST_PREFIX}/returns/gstr3b`, { params: { gstin, period } }),
+  downloadReturnExcel: ({ returnType, gstin, period, format }) => {
+    if (returnType === 'GSTR1') {
+      return apiClient.get(`${GST_PREFIX}/exports/gstr1`, {
+        params: { gstin, period, type: format || 'gov' },
+        responseType: 'blob',
+      });
+    }
+    const route = returnType === 'GSTR2A' ? 'gstr2a' : 'gstr2b';
+    return apiClient.get(`${GST_PREFIX}/exports/${route}`, {
+      params: { gstin, periods: period },
+      responseType: 'blob',
+    });
+  },
 };
