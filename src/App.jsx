@@ -3,7 +3,9 @@ import { CrmLayout } from './components/layout/CrmLayout.jsx';
 import { ApprovalsPage } from './pages/ApprovalsPage.jsx';
 import { BusinessProfilePage } from './pages/BusinessProfilePage.jsx';
 import { ComplianceCalendarPage } from './pages/ComplianceCalendarPage.jsx';
+import { DuplicateInvoicesPage } from './pages/DuplicateInvoicesPage.jsx';
 import { GstNoticeGuidePage } from './pages/GstNoticeGuidePage.jsx';
+import { GstChallansPage } from './pages/GstChallansPage.jsx';
 import { GstSettingsPage } from './pages/GstSettingsPage.jsx';
 import { GstinRegistryPage } from './pages/GstinRegistryPage.jsx';
 import { Gstr1Vs3bPage } from './pages/Gstr1Vs3bPage.jsx';
@@ -18,9 +20,11 @@ const ROUTE_META = {
   'business-profile': { section: 'Settings', label: 'Business Profile' },
   'month-end': { section: 'Compliance', label: 'Month-End Close' },
   approvals: { section: 'Compliance', label: 'Approvals Queue' },
+  'gst-challans': { section: 'Compliance', label: 'GST Challans' },
   'compliance-calendar': { section: 'Compliance', label: 'Compliance Calendar' },
   'return-history': { section: 'Compliance', label: 'Return History' },
   'gstr1-vs-3b': { section: 'Compliance', label: 'GSTR-1 vs 3B' },
+  'duplicate-invoices': { section: 'Compliance', label: 'Duplicate Purchases' },
   'gst-notices': { section: 'Compliance', label: 'GST Notices' },
   'gst-notice-guide': { section: 'Compliance', label: 'Notice Types Guide' },
   notifications: { section: 'Compliance', label: 'Notification Centre' },
@@ -59,12 +63,18 @@ export default function App() {
         />
       )}
       {activeRoute === 'approvals' && <ApprovalsPage onOpenWizard={openMonthEndWizard} />}
+      {activeRoute === 'gst-challans' && (
+        <GstChallansPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+      )}
       {activeRoute === 'compliance-calendar' && (
         <ComplianceCalendarPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
       {activeRoute === 'return-history' && <ReturnHistoryPage />}
       {activeRoute === 'gstr1-vs-3b' && (
         <Gstr1Vs3bPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+      )}
+      {activeRoute === 'duplicate-invoices' && (
+        <DuplicateInvoicesPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
       {activeRoute === 'gst-notices' && (
         <NoticesPage onOpenGuide={() => setActiveRoute('gst-notice-guide')} />

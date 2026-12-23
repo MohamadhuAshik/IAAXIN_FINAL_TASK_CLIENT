@@ -134,4 +134,37 @@ export const gstApi = {
 
   submitMonthEndEvc: (gstin, period, payload = {}) =>
     apiClient.post(`${GST_PREFIX}/month-end/${encodeURIComponent(gstin)}/${encodeURIComponent(period)}/evc`, payload),
+
+  // GST PMT-06 Challans (Build Plan #37 / UI #17)
+  listChallans: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/challans`, { params: clean });
+  },
+
+  createChallan: (payload) => apiClient.post(`${GST_PREFIX}/challans`, payload),
+
+  payChallan: (challanId, payload) =>
+    apiClient.post(`${GST_PREFIX}/challans/${encodeURIComponent(challanId)}/pay`, payload),
+
+  updateChallan: (challanId, payload) =>
+    apiClient.patch(`${GST_PREFIX}/challans/${encodeURIComponent(challanId)}`, payload),
+
+  deleteChallan: (challanId) =>
+    apiClient.delete(`${GST_PREFIX}/challans/${encodeURIComponent(challanId)}`),
+
+  // Duplicate Purchase Invoice Detection (Gap #38 / Build Plan #23)
+  listDuplicates: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/reconciliation/duplicates`, { params: clean });
+  },
+
+  scanDuplicates: (payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/reconciliation/duplicates/scan`, payload),
+
+  resolveDuplicate: (payload) =>
+    apiClient.post(`${GST_PREFIX}/reconciliation/duplicates/resolve`, payload),
 };

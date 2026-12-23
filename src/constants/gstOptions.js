@@ -104,3 +104,7 @@ export const MONTH_END_STEPS_META = [
   { key: 'file_returns', label: 'EVC & File', caption: 'Sign GSTR-1 & 3B' },
   { key: 'completed', label: 'Calendar Filed', caption: 'Marked Filed & alerted' },
 ];
+
+export const CHALLAN_REASONS = ['Monthly Payment', 'On Demand', 'QRMP', 'Notice / SCN', 'Other'];
+export const CHALLAN_PAYMENT_MODES = ['E-Payment', 'NEFT / RTGS', 'Over the Counter'];
+export const CHALLAN_STATUSES = ['Generated', 'Paid', 'Expired', 'Cancelled'];

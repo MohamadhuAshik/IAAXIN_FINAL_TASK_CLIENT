@@ -22,8 +22,10 @@ import {
   Typography,
 } from '@mui/material';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
+import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -47,9 +49,11 @@ const DRAWER_COLLAPSED = 68;
 const COMPLIANCE_NAV = [
   { id: 'month-end', label: 'Month-End Close', icon: <RocketLaunchOutlinedIcon fontSize="small" /> },
   { id: 'approvals', label: 'Approvals Queue', icon: <FactCheckOutlinedIcon fontSize="small" /> },
+  { id: 'gst-challans', label: 'GST Challans', icon: <AccountBalanceOutlinedIcon fontSize="small" /> },
   { id: 'compliance-calendar', label: 'Compliance Calendar', icon: <CalendarMonthOutlinedIcon fontSize="small" /> },
   { id: 'return-history', label: 'Return History', icon: <HistoryOutlinedIcon fontSize="small" /> },
   { id: 'gstr1-vs-3b', label: 'GSTR-1 vs 3B', icon: <CompareArrowsOutlinedIcon fontSize="small" /> },
+  { id: 'duplicate-invoices', label: 'Duplicate Purchases', icon: <ContentCopyOutlinedIcon fontSize="small" /> },
   { id: 'gst-notices', label: 'GST Notices', icon: <GavelOutlinedIcon fontSize="small" /> },
   { id: 'gst-notice-guide', label: 'Notice Types Guide', icon: <MenuBookOutlinedIcon fontSize="small" /> },
   { id: 'notifications', label: 'Notification Centre', icon: <NotificationsNoneOutlinedIcon fontSize="small" /> },
