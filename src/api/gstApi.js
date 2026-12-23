@@ -101,4 +101,37 @@ export const gstApi = {
       responseType: 'blob',
     });
   },
+
+  // GSTR-1 vs GSTR-3B Reconciliation (Phase 3, Build Plan #21)
+  reconcileGstr1Vs3b: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/reconciliation/gstr1-vs-3b`, { params: clean });
+  },
+
+  // Month-End GST Filing Workflow & Approvals (Phase 5, Gap #33)
+  listMonthEndRuns: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/month-end`, { params: clean });
+  },
+
+  getMonthEndRun: (gstin, period) =>
+    apiClient.get(`${GST_PREFIX}/month-end/${encodeURIComponent(gstin)}/${encodeURIComponent(period)}`),
+
+  startMonthEnd: (payload) => apiClient.post(`${GST_PREFIX}/month-end/start`, payload),
+
+  approveMonthEnd: (gstin, period, payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/month-end/${encodeURIComponent(gstin)}/${encodeURIComponent(period)}/approve`, payload),
+
+  rejectMonthEnd: (gstin, period, payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/month-end/${encodeURIComponent(gstin)}/${encodeURIComponent(period)}/reject`, payload),
+
+  submitMonthEndOtp: (gstin, period, payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/month-end/${encodeURIComponent(gstin)}/${encodeURIComponent(period)}/otp`, payload),
+
+  submitMonthEndEvc: (gstin, period, payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/month-end/${encodeURIComponent(gstin)}/${encodeURIComponent(period)}/evc`, payload),
 };

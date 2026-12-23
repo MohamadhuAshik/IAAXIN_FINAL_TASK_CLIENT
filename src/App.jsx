@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { CrmLayout } from './components/layout/CrmLayout.jsx';
+import { ApprovalsPage } from './pages/ApprovalsPage.jsx';
 import { BusinessProfilePage } from './pages/BusinessProfilePage.jsx';
 import { ComplianceCalendarPage } from './pages/ComplianceCalendarPage.jsx';
 import { GstNoticeGuidePage } from './pages/GstNoticeGuidePage.jsx';
 import { GstSettingsPage } from './pages/GstSettingsPage.jsx';
 import { GstinRegistryPage } from './pages/GstinRegistryPage.jsx';
+import { Gstr1Vs3bPage } from './pages/Gstr1Vs3bPage.jsx';
+import { MonthEndWizardPage } from './pages/MonthEndWizardPage.jsx';
 import { NoticesPage } from './pages/NoticesPage.jsx';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
 import { ReturnHistoryPage } from './pages/ReturnHistoryPage.jsx';
@@ -13,8 +16,11 @@ const ROUTE_META = {
   'gst-settings': { section: 'Settings', label: 'GST Settings' },
   'gstin-registry': { section: 'Settings', label: 'GSTIN Registry' },
   'business-profile': { section: 'Settings', label: 'Business Profile' },
+  'month-end': { section: 'Compliance', label: 'Month-End Close' },
+  approvals: { section: 'Compliance', label: 'Approvals Queue' },
   'compliance-calendar': { section: 'Compliance', label: 'Compliance Calendar' },
   'return-history': { section: 'Compliance', label: 'Return History' },
+  'gstr1-vs-3b': { section: 'Compliance', label: 'GSTR-1 vs 3B' },
   'gst-notices': { section: 'Compliance', label: 'GST Notices' },
   'gst-notice-guide': { section: 'Compliance', label: 'Notice Types Guide' },
   notifications: { section: 'Compliance', label: 'Notification Centre' },
@@ -22,7 +28,13 @@ const ROUTE_META = {
 
 export default function App() {
   const [activeRoute, setActiveRoute] = useState('gst-settings');
+  const [wizardTarget, setWizardTarget] = useState(null);
   const meta = ROUTE_META[activeRoute] || ROUTE_META['gst-settings'];
+
+  const openMonthEndWizard = (target = null) => {
+    setWizardTarget(target);
+    setActiveRoute('month-end');
+  };
 
   return (
     <CrmLayout
@@ -38,10 +50,22 @@ export default function App() {
       {activeRoute === 'business-profile' && (
         <BusinessProfilePage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
+      {activeRoute === 'month-end' && (
+        <MonthEndWizardPage
+          key={wizardTarget ? `${wizardTarget.gstin}-${wizardTarget.period}` : 'default'}
+          initialTarget={wizardTarget}
+          onNavigate={setActiveRoute}
+          onOpenRegistry={() => setActiveRoute('gstin-registry')}
+        />
+      )}
+      {activeRoute === 'approvals' && <ApprovalsPage onOpenWizard={openMonthEndWizard} />}
       {activeRoute === 'compliance-calendar' && (
         <ComplianceCalendarPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
       {activeRoute === 'return-history' && <ReturnHistoryPage />}
+      {activeRoute === 'gstr1-vs-3b' && (
+        <Gstr1Vs3bPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+      )}
       {activeRoute === 'gst-notices' && (
         <NoticesPage onOpenGuide={() => setActiveRoute('gst-notice-guide')} />
       )}

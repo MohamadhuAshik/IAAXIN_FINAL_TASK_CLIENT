@@ -23,15 +23,18 @@ import {
 } from '@mui/material';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
@@ -42,8 +45,11 @@ const DRAWER_EXPANDED = 232;
 const DRAWER_COLLAPSED = 68;
 
 const COMPLIANCE_NAV = [
+  { id: 'month-end', label: 'Month-End Close', icon: <RocketLaunchOutlinedIcon fontSize="small" /> },
+  { id: 'approvals', label: 'Approvals Queue', icon: <FactCheckOutlinedIcon fontSize="small" /> },
   { id: 'compliance-calendar', label: 'Compliance Calendar', icon: <CalendarMonthOutlinedIcon fontSize="small" /> },
   { id: 'return-history', label: 'Return History', icon: <HistoryOutlinedIcon fontSize="small" /> },
+  { id: 'gstr1-vs-3b', label: 'GSTR-1 vs 3B', icon: <CompareArrowsOutlinedIcon fontSize="small" /> },
   { id: 'gst-notices', label: 'GST Notices', icon: <GavelOutlinedIcon fontSize="small" /> },
   { id: 'gst-notice-guide', label: 'Notice Types Guide', icon: <MenuBookOutlinedIcon fontSize="small" /> },
   { id: 'notifications', label: 'Notification Centre', icon: <NotificationsNoneOutlinedIcon fontSize="small" /> },

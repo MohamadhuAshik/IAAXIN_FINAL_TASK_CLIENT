@@ -91,5 +91,16 @@ export const NOTIFICATION_CATEGORY_LABELS = {
   notice_due: 'GST Notice',
   books_mismatch: 'Books Check',
   einvoice_failed: 'e-Invoice',
+  month_end: 'Month-End Close',
   general: 'General',
 };
+
+export const MONTH_END_STEPS_META = [
+  { key: 'books_check', label: 'Books Check', caption: 'Ledger vs GST Core' },
+  { key: 'recon_2b', label: '2B & Purchase Recon', caption: 'Inward ITC matching' },
+  { key: 'prepare_drafts', label: 'Drafts & 1 vs 3B', caption: 'GSTR-1, 3B & liability' },
+  { key: 'approval', label: 'Finance Approval', caption: 'CA / Finance sign-off' },
+  { key: 'portal_otp', label: 'Portal OTP', caption: 'GSP session check' },
+  { key: 'file_returns', label: 'EVC & File', caption: 'Sign GSTR-1 & 3B' },
+  { key: 'completed', label: 'Calendar Filed', caption: 'Marked Filed & alerted' },
+];
