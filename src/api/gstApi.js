@@ -175,4 +175,101 @@ export const gstApi = {
     );
     return apiClient.get(`${GST_PREFIX}/reports/${encodeURIComponent(name)}`, { params: clean });
   },
+
+  // GST Transactions / Documents, e-Invoice & e-Waybill Workbench
+  listDocuments: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/documents`, { params: clean });
+  },
+
+  getDocument: (docType, name, fy) =>
+    apiClient.get(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}`,
+      { params: fy ? { fy } : undefined },
+    ),
+
+  calculateDocument: (payload) => apiClient.post(`${GST_PREFIX}/calculate`, payload),
+
+  saveDocument: (payload) => apiClient.post(`${GST_PREFIX}/documents`, payload),
+
+  cancelDocument: (docType, name, payload = {}) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/cancel`,
+      payload,
+    ),
+
+  getEInvoicePayload: (docType, name) =>
+    apiClient.get(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-invoice/payload`,
+    ),
+
+  getEInvoiceLog: (docType, name) =>
+    apiClient.get(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-invoice`,
+    ),
+
+  getEInvoiceQrSvg: (docType, name) =>
+    apiClient.get(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-invoice/qr`,
+      { responseType: 'text' },
+    ),
+
+  syncEInvoice: (docType, name) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-invoice/sync`,
+    ),
+
+  downloadEInvoiceArchive: (docType, name, format = 'json') =>
+    apiClient.get(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-invoice/download`,
+      { params: { format }, responseType: 'blob' },
+    ),
+
+  downloadDocumentPdf: (docType, name) =>
+    apiClient.get(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/pdf`,
+      { responseType: 'blob' },
+    ),
+
+  generateEInvoice: (docType, name) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-invoice`,
+    ),
+
+  cancelEInvoice: (docType, name, payload) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-invoice/cancel`,
+      payload,
+    ),
+
+  generateEWaybill: (docType, name) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-waybill`,
+    ),
+
+  cancelEWaybill: (docType, name, payload) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-waybill/cancel`,
+      payload,
+    ),
+
+  updateEWaybillVehicle: (docType, name, payload) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-waybill/vehicle`,
+      payload,
+    ),
+
+  updateEWaybillTransporter: (docType, name, payload) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-waybill/transporter`,
+      payload,
+    ),
+
+  extendEWaybill: (docType, name, payload) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-waybill/extend`,
+      payload,
+    ),
 };

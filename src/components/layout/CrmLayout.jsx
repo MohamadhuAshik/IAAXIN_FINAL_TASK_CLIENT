@@ -38,6 +38,7 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
@@ -50,6 +51,7 @@ const DRAWER_COLLAPSED = 68;
 
 const COMPLIANCE_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: <DashboardOutlinedIcon fontSize="small" /> },
+  { id: 'documents', label: 'GST Documents', icon: <ReceiptLongOutlinedIcon fontSize="small" /> },
   { id: 'month-end', label: 'Month-End Close', icon: <RocketLaunchOutlinedIcon fontSize="small" /> },
   { id: 'approvals', label: 'Approvals Queue', icon: <FactCheckOutlinedIcon fontSize="small" /> },
   { id: 'gst-challans', label: 'GST Challans', icon: <AccountBalanceOutlinedIcon fontSize="small" /> },

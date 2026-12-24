@@ -4,6 +4,7 @@ import { ApprovalsPage } from './pages/ApprovalsPage.jsx';
 import { BusinessProfilePage } from './pages/BusinessProfilePage.jsx';
 import { ComplianceCalendarPage } from './pages/ComplianceCalendarPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
+import { DocumentsPage } from './pages/DocumentsPage.jsx';
 import { DuplicateInvoicesPage } from './pages/DuplicateInvoicesPage.jsx';
 import { GstNoticeGuidePage } from './pages/GstNoticeGuidePage.jsx';
 import { GstChallansPage } from './pages/GstChallansPage.jsx';
@@ -21,6 +22,7 @@ const ROUTE_META = {
   'gstin-registry': { section: 'Settings', label: 'GSTIN Registry' },
   'business-profile': { section: 'Settings', label: 'Business Profile' },
   dashboard: { section: 'Reports', label: 'Compliance Dashboard' },
+  documents: { section: 'Compliance', label: 'GST Documents' },
   'month-end': { section: 'Compliance', label: 'Month-End Close' },
   approvals: { section: 'Compliance', label: 'Approvals Queue' },
   'gst-challans': { section: 'Compliance', label: 'GST Challans' },
@@ -60,6 +62,9 @@ export default function App() {
       )}
       {activeRoute === 'dashboard' && (
         <DashboardPage onNavigate={setActiveRoute} onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+      )}
+      {activeRoute === 'documents' && (
+        <DocumentsPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
       {activeRoute === 'month-end' && (
         <MonthEndWizardPage

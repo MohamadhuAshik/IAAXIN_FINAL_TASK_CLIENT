@@ -108,3 +108,76 @@ export const MONTH_END_STEPS_META = [
 export const CHALLAN_REASONS = ['Monthly Payment', 'On Demand', 'QRMP', 'Notice / SCN', 'Other'];
 export const CHALLAN_PAYMENT_MODES = ['E-Payment', 'NEFT / RTGS', 'Over the Counter'];
 export const CHALLAN_STATUSES = ['Generated', 'Paid', 'Expired', 'Cancelled'];
+
+export const DOC_TYPE_OPTIONS = [
+  { value: 'sales_invoice', label: 'Sales Invoice' },
+  { value: 'purchase_invoice', label: 'Purchase Invoice' },
+  { value: 'delivery_note', label: 'Delivery Note' },
+  { value: 'purchase_receipt', label: 'Purchase Receipt' },
+  { value: 'bill_of_entry', label: 'Bill of Entry' },
+];
+
+export const DOCUMENT_GST_CATEGORIES = [
+  'Registered Regular',
+  'Registered Composition',
+  'Unregistered',
+  'SEZ',
+  'Overseas',
+  'Deemed Export',
+  'UIN Holders',
+  'Tax Deductor',
+  'Tax Collector',
+  'Input Service Distributor',
+];
+
+export const GST_TREATMENT_OPTIONS = ['Taxable', 'Zero-Rated', 'Nil-Rated', 'Exempted', 'Non-GST'];
+
+export const TRANSPORT_MODE_OPTIONS = ['Road', 'Rail', 'Air', 'Ship', 'In Transit'];
+export const VEHICLE_TYPE_OPTIONS = ['Regular', 'Over Dimensional Cargo (ODC)'];
+
+export const EINV_CANCEL_REASONS = ['Duplicate', 'Order Cancelled', 'Data Entry Mistake', 'Others'];
+export const EWB_CANCEL_REASONS = ['Duplicate', 'Order Cancelled', 'Data Entry Mistake', 'Others'];
+export const EWB_VEHICLE_REASONS = ['Due to Break Down', 'Due to Trans Shipment', 'First Time', 'Others'];
+export const EWB_EXTEND_REASONS = ['Natural Calamity', 'Law and Order Situation', 'Transshipment', 'Accident', 'Others'];
+export const EWB_CONSIGNMENT_STATUSES = ['In Movement', 'In Transit'];
+export const EWB_TRANSIT_TYPES = ['Road', 'Warehouse', 'Others'];
+
+export const INDIAN_STATE_MAP = {
+  'Andaman and Nicobar Islands': '35',
+  'Andhra Pradesh': '37',
+  'Arunachal Pradesh': '12',
+  Assam: '18',
+  Bihar: '10',
+  Chandigarh: '04',
+  Chhattisgarh: '22',
+  'Dadra and Nagar Haveli and Daman and Diu': '26',
+  Delhi: '07',
+  Goa: '30',
+  Gujarat: '24',
+  Haryana: '06',
+  'Himachal Pradesh': '02',
+  'Jammu and Kashmir': '01',
+  Jharkhand: '20',
+  Karnataka: '29',
+  Kerala: '32',
+  Ladakh: '38',
+  'Lakshadweep Islands': '31',
+  'Madhya Pradesh': '23',
+  Maharashtra: '27',
+  Manipur: '14',
+  Meghalaya: '17',
+  Mizoram: '15',
+  Nagaland: '13',
+  Odisha: '21',
+  'Other Territory': '97',
+  Puducherry: '34',
+  Punjab: '03',
+  Rajasthan: '08',
+  Sikkim: '11',
+  'Tamil Nadu': '33',
+  Telangana: '36',
+  Tripura: '16',
+  'Uttar Pradesh': '09',
+  Uttarakhand: '05',
+  'West Bengal': '19',
+};
