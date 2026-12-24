@@ -3,6 +3,7 @@ import { CrmLayout } from './components/layout/CrmLayout.jsx';
 import { ApprovalsPage } from './pages/ApprovalsPage.jsx';
 import { BusinessProfilePage } from './pages/BusinessProfilePage.jsx';
 import { ComplianceCalendarPage } from './pages/ComplianceCalendarPage.jsx';
+import { DashboardPage } from './pages/DashboardPage.jsx';
 import { DuplicateInvoicesPage } from './pages/DuplicateInvoicesPage.jsx';
 import { GstNoticeGuidePage } from './pages/GstNoticeGuidePage.jsx';
 import { GstChallansPage } from './pages/GstChallansPage.jsx';
@@ -12,12 +13,14 @@ import { Gstr1Vs3bPage } from './pages/Gstr1Vs3bPage.jsx';
 import { MonthEndWizardPage } from './pages/MonthEndWizardPage.jsx';
 import { NoticesPage } from './pages/NoticesPage.jsx';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { ReportsPage } from './pages/ReportsPage.jsx';
 import { ReturnHistoryPage } from './pages/ReturnHistoryPage.jsx';
 
 const ROUTE_META = {
   'gst-settings': { section: 'Settings', label: 'GST Settings' },
   'gstin-registry': { section: 'Settings', label: 'GSTIN Registry' },
   'business-profile': { section: 'Settings', label: 'Business Profile' },
+  dashboard: { section: 'Reports', label: 'Compliance Dashboard' },
   'month-end': { section: 'Compliance', label: 'Month-End Close' },
   approvals: { section: 'Compliance', label: 'Approvals Queue' },
   'gst-challans': { section: 'Compliance', label: 'GST Challans' },
@@ -25,6 +28,7 @@ const ROUTE_META = {
   'return-history': { section: 'Compliance', label: 'Return History' },
   'gstr1-vs-3b': { section: 'Compliance', label: 'GSTR-1 vs 3B' },
   'duplicate-invoices': { section: 'Compliance', label: 'Duplicate Purchases' },
+  reports: { section: 'Reports', label: 'GST Reports' },
   'gst-notices': { section: 'Compliance', label: 'GST Notices' },
   'gst-notice-guide': { section: 'Compliance', label: 'Notice Types Guide' },
   notifications: { section: 'Compliance', label: 'Notification Centre' },
@@ -54,6 +58,9 @@ export default function App() {
       {activeRoute === 'business-profile' && (
         <BusinessProfilePage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
+      {activeRoute === 'dashboard' && (
+        <DashboardPage onNavigate={setActiveRoute} onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+      )}
       {activeRoute === 'month-end' && (
         <MonthEndWizardPage
           key={wizardTarget ? `${wizardTarget.gstin}-${wizardTarget.period}` : 'default'}
@@ -75,6 +82,9 @@ export default function App() {
       )}
       {activeRoute === 'duplicate-invoices' && (
         <DuplicateInvoicesPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+      )}
+      {activeRoute === 'reports' && (
+        <ReportsPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
       {activeRoute === 'gst-notices' && (
         <NoticesPage onOpenGuide={() => setActiveRoute('gst-notice-guide')} />

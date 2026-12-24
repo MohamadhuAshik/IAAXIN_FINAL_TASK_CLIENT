@@ -167,4 +167,12 @@ export const gstApi = {
 
   resolveDuplicate: (payload) =>
     apiClient.post(`${GST_PREFIX}/reconciliation/duplicates/resolve`, payload),
+
+  // GST Reports & Roll-Ups (Gap #75 & #78 / Build Plan #38 / UI #26)
+  getReport: (name, params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/reports/${encodeURIComponent(name)}`, { params: clean });
+  },
 };
