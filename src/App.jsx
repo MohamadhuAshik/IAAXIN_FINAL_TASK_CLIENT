@@ -64,7 +64,10 @@ export default function App() {
         <DashboardPage onNavigate={setActiveRoute} onOpenRegistry={() => setActiveRoute('gstin-registry')} />
       )}
       {activeRoute === 'documents' && (
-        <DocumentsPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <DocumentsPage
+          onOpenRegistry={() => setActiveRoute('gstin-registry')}
+          onOpenSettings={() => setActiveRoute('gst-settings')}
+        />
       )}
       {activeRoute === 'month-end' && (
         <MonthEndWizardPage

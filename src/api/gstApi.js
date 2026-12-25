@@ -192,7 +192,10 @@ export const gstApi = {
 
   calculateDocument: (payload) => apiClient.post(`${GST_PREFIX}/calculate`, payload),
 
-  saveDocument: (payload) => apiClient.post(`${GST_PREFIX}/documents`, payload),
+  saveDocument: (payload, { autoGenerate } = {}) =>
+    apiClient.post(`${GST_PREFIX}/documents`, payload, {
+      params: autoGenerate !== undefined ? { auto_generate: autoGenerate } : undefined,
+    }),
 
   cancelDocument: (docType, name, payload = {}) =>
     apiClient.post(
@@ -272,4 +275,20 @@ export const gstApi = {
       `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-waybill/extend`,
       payload,
     ),
+
+  listBulkJobs: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/e-invoice/bulk`, { params: clean });
+  },
+
+  getBulkJob: (jobId) =>
+    apiClient.get(`${GST_PREFIX}/e-invoice/bulk/${encodeURIComponent(jobId)}`),
+
+  startBulkGeneration: (payload) =>
+    apiClient.post(`${GST_PREFIX}/e-invoice/bulk`, payload),
+
+  retryBulkJob: (jobId) =>
+    apiClient.post(`${GST_PREFIX}/e-invoice/bulk/${encodeURIComponent(jobId)}/retry`),
 };

@@ -322,7 +322,15 @@ export function GstSettingsForm({
                 title="e-Invoice Enabled"
                 subtitle="Generate IRN from the Govt. e-Invoice portal (IRP)"
                 checked={form.enable_e_invoice}
-                onChange={(v) => set('enable_e_invoice', v)}
+                onChange={(v) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    enable_e_invoice: v,
+                    ...(v
+                      ? {}
+                      : { auto_generate_e_invoice: false, generate_e_waybill_with_e_invoice: false }),
+                  }))
+                }
               />
 
               <SettingRow
@@ -355,7 +363,13 @@ export function GstSettingsForm({
                 title="e-Way Bill Enabled"
                 subtitle="Generate e-Way Bill for movement of goods"
                 checked={form.enable_e_waybill}
-                onChange={(v) => set('enable_e_waybill', v)}
+                onChange={(v) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    enable_e_waybill: v,
+                    ...(v ? {} : { auto_generate_e_waybill: false }),
+                  }))
+                }
               />
 
               <SettingRow
@@ -454,7 +468,14 @@ export function GstSettingsForm({
                       <Checkbox
                         size="small"
                         checked={Boolean(form.auto_generate_e_invoice)}
-                        onChange={(e) => set('auto_generate_e_invoice', e.target.checked)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setForm((prev) => ({
+                            ...prev,
+                            auto_generate_e_invoice: checked,
+                            ...(checked ? { enable_e_invoice: true } : {}),
+                          }));
+                        }}
                       />
                     }
                     label={<Typography variant="body2">Auto-generate IRN on save</Typography>}
@@ -466,7 +487,14 @@ export function GstSettingsForm({
                       <Checkbox
                         size="small"
                         checked={Boolean(form.auto_generate_e_waybill)}
-                        onChange={(e) => set('auto_generate_e_waybill', e.target.checked)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setForm((prev) => ({
+                            ...prev,
+                            auto_generate_e_waybill: checked,
+                            ...(checked ? { enable_e_waybill: true } : {}),
+                          }));
+                        }}
                       />
                     }
                     label={<Typography variant="body2">Auto-generate e-Way Bill</Typography>}
@@ -478,7 +506,14 @@ export function GstSettingsForm({
                       <Checkbox
                         size="small"
                         checked={Boolean(form.generate_e_waybill_with_e_invoice)}
-                        onChange={(e) => set('generate_e_waybill_with_e_invoice', e.target.checked)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setForm((prev) => ({
+                            ...prev,
+                            generate_e_waybill_with_e_invoice: checked,
+                            ...(checked ? { enable_e_invoice: true, enable_e_waybill: true } : {}),
+                          }));
+                        }}
                       />
                     }
                     label={<Typography variant="body2">Generate EWB with e-Invoice</Typography>}

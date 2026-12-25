@@ -36,6 +36,7 @@ import {
   TRANSPORT_MODE_OPTIONS,
   VEHICLE_TYPE_OPTIONS,
 } from '../../constants/gstOptions.js';
+import { useGstSettings } from '../../hooks/useGstSettings.js';
 import { AlertBanner } from '../ui/AlertBanner.jsx';
 
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
@@ -276,6 +277,18 @@ export function DocumentFormDialog({
   const [form, setForm] = useState(() => buildInitialForm(gstins, initialDoc));
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState(null);
+  const settingsQuery = useGstSettings(form.company_gstin || undefined);
+  const einvEnabled = Boolean(settingsQuery.data?.enable_e_invoice);
+  const ewbEnabled = Boolean(settingsQuery.data?.enable_e_waybill);
+  const canAutoGenerate =
+    form.doc_type === 'sales_invoice' ? einvEnabled || ewbEnabled : ewbEnabled;
+  const defaultAutoGenerate = Boolean(
+    (form.doc_type === 'sales_invoice' && settingsQuery.data?.auto_generate_e_invoice && einvEnabled) ||
+      (settingsQuery.data?.auto_generate_e_waybill && ewbEnabled),
+  );
+  const [autoGenerateOverride, setAutoGenerateOverride] = useState(null);
+  const autoGenerate =
+    canAutoGenerate && (autoGenerateOverride !== null ? autoGenerateOverride : defaultAutoGenerate);
 
   const selectCompanyGstin = (gstin) => {
     const entry = gstins.find((g) => g.gstin === gstin);
@@ -387,7 +400,7 @@ export function DocumentFormDialog({
   const handleSave = async () => {
     setError(null);
     try {
-      await onSave(buildPayload(form));
+      await onSave(buildPayload(form), { autoGenerate });
       onClose();
     } catch (e) {
       setError(e);
@@ -1029,19 +1042,42 @@ export function DocumentFormDialog({
         </Stack>
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 1.75 }}>
-        <Button onClick={onClose}>Close</Button>
-        <Button
-          variant="outlined"
-          startIcon={<CalculateOutlinedIcon />}
-          onClick={handleCalculate}
-          disabled={isCalculating || isSaving}
-        >
-          {isCalculating ? 'Calculating...' : 'Preview Tax'}
-        </Button>
-        <Button variant="contained" onClick={handleSave} disabled={isSaving || isCalculating}>
-          {isSaving ? 'Saving...' : 'Save Document'}
-        </Button>
+      <DialogActions sx={{ px: 3, py: 1.75, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+        <FormControlLabel
+          control={
+            <Checkbox
+              size="small"
+              checked={autoGenerate}
+              disabled={!canAutoGenerate}
+              onChange={(e) => setAutoGenerateOverride(e.target.checked)}
+            />
+          }
+          label={
+            <Typography variant="body2" color={!canAutoGenerate ? 'text.secondary' : 'text.primary'}>
+              Auto-generate IRN / e-Waybill on Save
+              {!canAutoGenerate && settingsQuery.data
+                ? ` (Disabled for ${form.company_gstin || 'org'} in GST Settings)`
+                : defaultAutoGenerate
+                  ? ' (Setting Enabled)'
+                  : ''}
+            </Typography>
+          }
+          sx={{ ml: 0 }}
+        />
+        <Stack direction="row" spacing={1}>
+          <Button onClick={onClose}>Close</Button>
+          <Button
+            variant="outlined"
+            startIcon={<CalculateOutlinedIcon />}
+            onClick={handleCalculate}
+            disabled={isCalculating || isSaving}
+          >
+            {isCalculating ? 'Calculating...' : 'Preview Tax'}
+          </Button>
+          <Button variant="contained" onClick={handleSave} disabled={isSaving || isCalculating}>
+            {isSaving ? 'Saving...' : 'Save Document'}
+          </Button>
+        </Stack>
       </DialogActions>
     </Dialog>
   );

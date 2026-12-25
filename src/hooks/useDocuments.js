@@ -5,12 +5,21 @@ export const documentKeys = {
   all: ['documents'],
   list: (filters) => ['documents', 'list', filters],
   detail: (docType, name, fy) => ['documents', 'detail', docType, name, fy || null],
+  bulkAll: ['documents', 'bulk'],
+  bulkJob: (jobId) => ['documents', 'bulk', jobId],
 };
 
 export function useDocuments(filters = {}) {
   return useQuery({
     queryKey: documentKeys.list(filters),
     queryFn: () => gstApi.listDocuments(filters),
+    refetchInterval: (query) => {
+      const items = query.state.data?.items || [];
+      const hasQueued = items.some(
+        (d) => d.einvoice_status === 'Queued' || d.e_waybill_status === 'Queued',
+      );
+      return hasQueued ? 1500 : false;
+    },
   });
 }
 
@@ -23,7 +32,12 @@ export function useCalculateDocument() {
 export function useSaveDocument() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload) => gstApi.saveDocument(payload),
+    mutationFn: (arg) => {
+      if (arg && typeof arg === 'object' && 'payload' in arg) {
+        return gstApi.saveDocument(arg.payload, { autoGenerate: arg.autoGenerate });
+      }
+      return gstApi.saveDocument(arg);
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: documentKeys.all }),
   });
 }
@@ -119,5 +133,47 @@ export function useExtendEWaybill() {
   return useMutation({
     mutationFn: ({ docType, name, ...payload }) => gstApi.extendEWaybill(docType, name, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: documentKeys.all }),
+  });
+}
+
+export function useBulkJobs(filters = {}, enabled = true) {
+  return useQuery({
+    queryKey: ['documents', 'bulk', 'list', filters],
+    queryFn: () => gstApi.listBulkJobs(filters),
+    enabled,
+  });
+}
+
+export function useBulkJob(jobId) {
+  return useQuery({
+    queryKey: documentKeys.bulkJob(jobId),
+    queryFn: () => gstApi.getBulkJob(jobId),
+    enabled: Boolean(jobId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'Queued' || status === 'Running' ? 2000 : false;
+    },
+  });
+}
+
+export function useStartBulkGeneration() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => gstApi.startBulkGeneration(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: documentKeys.all });
+      qc.invalidateQueries({ queryKey: documentKeys.bulkAll });
+    },
+  });
+}
+
+export function useRetryBulkJob() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (jobId) => gstApi.retryBulkJob(jobId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: documentKeys.all });
+      qc.invalidateQueries({ queryKey: documentKeys.bulkAll });
+    },
   });
 }
