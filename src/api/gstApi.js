@@ -89,9 +89,14 @@ export const gstApi = {
   generateGstr3bDraft: (gstin, period) =>
     apiClient.get(`${GST_PREFIX}/returns/gstr3b`, { params: { gstin, period } }),
   downloadReturnExcel: ({ returnType, gstin, period, format }) => {
-    if (returnType === 'GSTR1') {
+    if (returnType === 'GSTR1' || returnType === 'GSTR1A') {
       return apiClient.get(`${GST_PREFIX}/exports/gstr1`, {
-        params: { gstin, period, type: format || 'gov' },
+        params: {
+          gstin,
+          period,
+          type: format || 'gov',
+          ...(returnType === 'GSTR1A' ? { return_type: 'GSTR1A' } : {}),
+        },
         responseType: 'blob',
       });
     }
@@ -101,6 +106,11 @@ export const gstApi = {
       responseType: 'blob',
     });
   },
+  downloadReturnAckPdf: (returnType, gstin, period) =>
+    apiClient.get(
+      `${GST_PREFIX}/returns/${encodeURIComponent(returnType)}/${encodeURIComponent(gstin)}/${encodeURIComponent(period)}/ack-pdf`,
+      { responseType: 'blob' },
+    ),
 
   // GSTR-1 vs GSTR-3B Reconciliation (Phase 3, Build Plan #21)
   reconcileGstr1Vs3b: (params = {}) => {
@@ -346,4 +356,96 @@ export const gstApi = {
 
   runEwbStatusSync: (payload = {}) =>
     apiClient.post(`${GST_PREFIX}/e-waybills/status-sync`, payload),
+
+  // Section 4: GSTR-2B Retrieval & Reconciliation, GSTR-3B Computation & Filing, Books Check
+  importGstr2b: (payload) =>
+    apiClient.post(`${GST_PREFIX}/returns/gstr2b/import`, payload),
+
+  listInwardSupplies: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/inward-supplies`, { params: clean });
+  },
+
+  listReconciliation: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/reconciliation`, { params: clean });
+  },
+
+  runReconciliation: (payload) =>
+    apiClient.post(`${GST_PREFIX}/reconciliation/run`, payload),
+
+  applyReconciliationAction: (payload) =>
+    apiClient.post(`${GST_PREFIX}/reconciliation/action`, payload),
+
+  linkReconciliation: (payload) =>
+    apiClient.post(`${GST_PREFIX}/reconciliation/link`, payload),
+
+  unlinkReconciliation: (payload) =>
+    apiClient.post(`${GST_PREFIX}/reconciliation/unlink`, payload),
+
+  downloadPurchaseReconExcel: (params = {}) =>
+    apiClient.get(`${GST_PREFIX}/exports/purchase-reconciliation`, {
+      params,
+      responseType: 'blob',
+    }),
+
+  computeGstr3b: ({ gstin, period, filter_by, strict, advances_received, advances_adjusted }) =>
+    apiClient.post(
+      `${GST_PREFIX}/returns/gstr3b`,
+      {
+        ...(advances_received ? { advances_received } : {}),
+        ...(advances_adjusted ? { advances_adjusted } : {}),
+      },
+      {
+        params: {
+          gstin,
+          period,
+          ...(filter_by ? { filter_by } : {}),
+          ...(strict ? { strict: 'true' } : {}),
+        },
+      },
+    ),
+
+  setGstr3bFilingStatus: (payload) =>
+    apiClient.post(`${GST_PREFIX}/returns/gstr3b/filing-status`, payload),
+
+  runBooksCheck: (payload) =>
+    apiClient.post(`${GST_PREFIX}/books-check`, payload),
+
+  portalRequestOtp: (gstin) =>
+    apiClient.post(`${GST_PREFIX}/portal/otp/request`, { gstin }),
+
+  portalVerifyOtp: (gstin, otp) =>
+    apiClient.post(`${GST_PREFIX}/portal/otp/verify`, { gstin, otp }),
+
+  portalDownloadGstr2b: ({ gstin, period }) =>
+    apiClient.post(`${GST_PREFIX}/portal/gstr2b/download`, { gstin, period }),
+
+  portalRegenerateGstr2b: ({ gstin, period }) =>
+    apiClient.post(`${GST_PREFIX}/portal/gstr2b/regenerate`, { gstin, period }),
+
+  portalGstr3bSave: ({ gstin, period, filter_by }) =>
+    apiClient.post(`${GST_PREFIX}/portal/gstr3b/save`, { gstin, period, filter_by }),
+
+  portalGstr3bView: ({ gstin, period }) =>
+    apiClient.get(`${GST_PREFIX}/portal/gstr3b/view`, { params: { gstin, period } }),
+
+  portalGstr3bSubmit: ({ gstin, period }) =>
+    apiClient.post(`${GST_PREFIX}/portal/gstr3b/submit`, { gstin, period }),
+
+  portalGstr3bOffset: ({ gstin, period, offset }) =>
+    apiClient.post(`${GST_PREFIX}/portal/gstr3b/offset`, { gstin, period, offset }),
+
+  portalGstr3bFile: ({ gstin, period, pan, evc_otp }) =>
+    apiClient.post(`${GST_PREFIX}/portal/gstr3b/file`, { gstin, period, pan, evc_otp }),
+
+  prepareGstr1a: (payload) =>
+    apiClient.post(`${GST_PREFIX}/returns/gstr1a`, payload),
+
+  fileGstr1a: (payload) =>
+    apiClient.post(`${GST_PREFIX}/portal/gstr1a/file`, payload),
 };

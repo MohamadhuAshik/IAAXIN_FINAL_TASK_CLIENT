@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined';
@@ -58,6 +59,7 @@ const PRIMARY_NAV = [
   { id: 'approvals', label: 'Approvals Queue', icon: <FactCheckOutlinedIcon fontSize="small" /> },
   { id: 'gst-challans', label: 'GST Challans', icon: <AccountBalanceOutlinedIcon fontSize="small" /> },
   { id: 'compliance-calendar', label: 'Compliance Calendar', icon: <CalendarMonthOutlinedIcon fontSize="small" /> },
+  { id: 'return-automation', label: 'GSTR-2B & 3B Studio', icon: <AutoAwesomeOutlinedIcon fontSize="small" /> },
   { id: 'return-history', label: 'Return History', icon: <HistoryOutlinedIcon fontSize="small" /> },
   { id: 'gstr1-vs-3b', label: 'GSTR-1 vs 3B', icon: <CompareArrowsOutlinedIcon fontSize="small" /> },
   { id: 'duplicate-invoices', label: 'Duplicate Purchases', icon: <ContentCopyOutlinedIcon fontSize="small" /> },

@@ -17,6 +17,7 @@ import {
   Typography,
 } from '@mui/material';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
@@ -29,6 +30,7 @@ import ThumbUpAltOutlinedIcon from '@mui/icons-material/ThumbUpAltOutlined';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { MONTH_END_STEPS_META } from '../constants/gstOptions.js';
+import { gstApi } from '../api/gstApi.js';
 import { useGstins } from '../hooks/useGstinRegistry.js';
 import {
   useApproveMonthEnd,
@@ -201,6 +203,22 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
       });
     } catch (err) {
       setFeedback({ type: 'error', message: err.displayMessage || 'EVC filing failed.' });
+    }
+  };
+
+  const handleDownloadAckPdf = async (returnType) => {
+    try {
+      const blob = await gstApi.downloadReturnAckPdf(returnType, activeGstin, activePeriod);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${returnType}_ARN_${activeGstin}_${activePeriod}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.displayMessage || `Failed to download ${returnType} ARN PDF.` });
     }
   };
 
@@ -719,6 +737,16 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
                 </Box>
 
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, flexShrink: 0 }}>
+                  {run.gstr1_ack_num && (
+                    <Button size="small" variant="outlined" color="success" startIcon={<DownloadOutlinedIcon />} onClick={() => handleDownloadAckPdf('GSTR1')}>
+                      GSTR-1 ARN PDF
+                    </Button>
+                  )}
+                  {run.gstr3b_ack_num && (
+                    <Button size="small" variant="outlined" color="success" startIcon={<DownloadOutlinedIcon />} onClick={() => handleDownloadAckPdf('GSTR3B')}>
+                      GSTR-3B ARN PDF
+                    </Button>
+                  )}
                   <Button size="small" variant="outlined" onClick={() => onNavigate?.('compliance-calendar')}>
                     Calendar
                   </Button>

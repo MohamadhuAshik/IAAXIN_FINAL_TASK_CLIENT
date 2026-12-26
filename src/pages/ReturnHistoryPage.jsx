@@ -297,6 +297,16 @@ export function ReturnHistoryPage() {
     }
   };
 
+  const handleDownloadAckPdf = async (item) => {
+    setExportError(null);
+    try {
+      const blob = await gstApi.downloadReturnAckPdf(item.return_type, item.gstin, item.period);
+      triggerBlobDownload(blob, `${item.return_type}_ARN_${item.gstin}_${item.period}.pdf`);
+    } catch (err) {
+      setExportError(err);
+    }
+  };
+
   const handleGenerateDraft = async ({ returnType, gstin, period }) => {
     setFeedback(null);
     await generateMutation.mutateAsync({ returnType, gstin, period });
@@ -556,6 +566,18 @@ export function ReturnHistoryPage() {
                   </TableCell>
                   <TableCell align="right">
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      {(item.status === 'Filed' || item.ack_num) && (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="success"
+                          startIcon={<DownloadOutlinedIcon fontSize="small" />}
+                          onClick={() => handleDownloadAckPdf(item)}
+                          sx={{ whiteSpace: 'nowrap' }}
+                        >
+                          ARN PDF
+                        </Button>
+                      )}
                       {item.export_formats?.map((fmt) => (
                         <Button
                           key={fmt}

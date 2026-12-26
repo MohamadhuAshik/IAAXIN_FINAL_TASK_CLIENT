@@ -74,7 +74,7 @@ export const NOTICE_RETURN_TYPES = [
 
 export const GST_ACTS = ['CGST / SGST', 'IGST', 'CGST', 'SGST', 'UTGST', 'GST Cess', 'All Acts'];
 
-export const RETURN_LOG_TYPES = ['GSTR1', 'GSTR3B', 'GSTR2B', 'GSTR2A', 'IMS_UPLOAD'];
+export const RETURN_LOG_TYPES = ['GSTR1', 'GSTR1A', 'GSTR3B', 'GSTR2B', 'GSTR2A', 'IMS_UPLOAD'];
 
 export const RETURN_HISTORY_STATUSES = [
   'Filed',

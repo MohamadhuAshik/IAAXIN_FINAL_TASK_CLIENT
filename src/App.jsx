@@ -12,6 +12,7 @@ import { GstChallansPage } from './pages/GstChallansPage.jsx';
 import { GstSettingsPage } from './pages/GstSettingsPage.jsx';
 import { GstinRegistryPage } from './pages/GstinRegistryPage.jsx';
 import { Gstr1Vs3bPage } from './pages/Gstr1Vs3bPage.jsx';
+import { GstrAutomationPage } from './pages/GstrAutomationPage.jsx';
 import { MonthEndWizardPage } from './pages/MonthEndWizardPage.jsx';
 import { NoticesPage } from './pages/NoticesPage.jsx';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
@@ -29,6 +30,7 @@ const ROUTE_META = {
   'gst-challans': { path: '/challans', section: 'Workspace', label: 'GST Challans' },
   'compliance-calendar': { path: '/calendar', section: 'Workspace', label: 'Compliance Calendar' },
   'return-history': { path: '/return-history', section: 'Workspace', label: 'Return History' },
+  'return-automation': { path: '/return-automation', section: 'Workspace', label: 'GSTR-2B & 3B Studio' },
   'gstr1-vs-3b': { path: '/gstr1-vs-3b', section: 'Workspace', label: 'GSTR-1 vs 3B' },
   'duplicate-invoices': { path: '/duplicate-purchases', section: 'Workspace', label: 'Duplicate Purchases' },
   reports: { path: '/reports', section: 'Workspace', label: 'GST Reports' },
@@ -177,6 +179,9 @@ export default function App() {
         <ComplianceCalendarPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'return-history' && <ReturnHistoryPage />}
+      {activeRoute === 'return-automation' && (
+        <GstrAutomationPage onNavigate={navigate} onOpenRegistry={() => navigate('gstin-registry')} />
+      )}
       {activeRoute === 'gstr1-vs-3b' && (
         <Gstr1Vs3bPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
