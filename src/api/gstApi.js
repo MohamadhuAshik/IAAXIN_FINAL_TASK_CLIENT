@@ -291,4 +291,59 @@ export const gstApi = {
 
   retryBulkJob: (jobId) =>
     apiClient.post(`${GST_PREFIX}/e-invoice/bulk/${encodeURIComponent(jobId)}/retry`),
+
+  // Transporters Master & NIC Lookup
+  listTransporters: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/transporters`, { params: clean });
+  },
+
+  lookupTransporter: (trnNo, { save = false } = {}) =>
+    apiClient.get(`${GST_PREFIX}/transporters/lookup`, {
+      params: { trn_no: trnNo, ...(save ? { save: 'true' } : {}) },
+    }),
+
+  saveTransporter: (payload) =>
+    payload?.transporter_id
+      ? apiClient.put(`${GST_PREFIX}/transporters/${encodeURIComponent(payload.transporter_id)}`, payload)
+      : apiClient.post(`${GST_PREFIX}/transporters`, payload),
+
+  deleteTransporter: (transporterId) =>
+    apiClient.delete(`${GST_PREFIX}/transporters/${encodeURIComponent(transporterId)}`),
+
+  // e-Waybill Validity Tracking & Expiry Watch (Gap #58)
+  getEwbValidity: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/e-waybills/validity`, { params: clean });
+  },
+
+  runEwbExpiryWatch: (payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/e-waybills/expiry-watch`, payload),
+
+  // e-Waybill Status Monitoring & History (Gap #59)
+  listEwbTracker: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/e-waybills`, { params: clean });
+  },
+
+  getEwbHistory: (ewbNo) =>
+    apiClient.get(`${GST_PREFIX}/e-waybills/${encodeURIComponent(ewbNo)}/history`),
+
+  syncEWaybill: (docType, name, payload = {}) =>
+    apiClient.post(
+      `${GST_PREFIX}/documents/${encodeURIComponent(docType)}/${encodeURIComponent(name)}/e-waybill/sync`,
+      payload,
+    ),
+
+  syncEwbByDate: (payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/e-waybills/sync-by-date`, payload),
+
+  runEwbStatusSync: (payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/e-waybills/status-sync`, payload),
 };

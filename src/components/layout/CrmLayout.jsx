@@ -34,6 +34,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
+import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
@@ -42,6 +43,7 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import ViewInArRoundedIcon from '@mui/icons-material/ViewInArRounded';
 import { useMarkAllNotificationsRead, useNotifications } from '../../hooks/useNotifications.js';
@@ -52,6 +54,8 @@ const DRAWER_COLLAPSED = 68;
 const COMPLIANCE_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: <DashboardOutlinedIcon fontSize="small" /> },
   { id: 'documents', label: 'GST Documents', icon: <ReceiptLongOutlinedIcon fontSize="small" /> },
+  { id: 'ewb-tracker', label: 'e-Waybill Tracker', icon: <TimelineOutlinedIcon fontSize="small" /> },
+  { id: 'transporters', label: 'Transporters', icon: <LocalShippingOutlinedIcon fontSize="small" /> },
   { id: 'month-end', label: 'Month-End Close', icon: <RocketLaunchOutlinedIcon fontSize="small" /> },
   { id: 'approvals', label: 'Approvals Queue', icon: <FactCheckOutlinedIcon fontSize="small" /> },
   { id: 'gst-challans', label: 'GST Challans', icon: <AccountBalanceOutlinedIcon fontSize="small" /> },

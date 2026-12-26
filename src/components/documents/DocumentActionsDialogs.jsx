@@ -32,6 +32,7 @@ import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
 import { gstApi } from '../../api/gstApi.js';
 import { useEInvoiceLog, useEInvoiceQrSvg, useSyncEInvoice } from '../../hooks/useDocuments.js';
+import { useLookupTransporter, useTransporters } from '../../hooks/useTransporters.js';
 import {
   EINV_CANCEL_REASONS,
   EWB_CANCEL_REASONS,
@@ -40,6 +41,8 @@ import {
   EWB_TRANSIT_TYPES,
   EWB_VEHICLE_REASONS,
   INDIAN_STATE_MAP,
+  TRANSPORT_MODE_OPTIONS,
+  VEHICLE_TYPE_OPTIONS,
 } from '../../constants/gstOptions.js';
 import { AlertBanner } from '../ui/AlertBanner.jsx';
 
@@ -324,6 +327,26 @@ export function DocumentDetailDialog({
                 <KeyValueRow label="e-Waybill No" value={doc.ewaybill} mono copyValue={String(doc.ewaybill)} />
                 {doc.ewaybill_date && <KeyValueRow label="Generated On" value={doc.ewaybill_date} />}
                 {doc.ewaybill_valid_upto && <KeyValueRow label="Valid Upto" value={doc.ewaybill_valid_upto} />}
+                {doc.transport?.mode_of_transport && (
+                  <KeyValueRow
+                    label="Transport Mode"
+                    value={`${doc.transport.mode_of_transport}${doc.transport.gst_vehicle_type ? ` (${doc.transport.gst_vehicle_type})` : ''}`}
+                  />
+                )}
+                {doc.transport?.vehicle_no && <KeyValueRow label="Vehicle No" value={doc.transport.vehicle_no} mono />}
+                {doc.transport?.gst_transporter_id && (
+                  <KeyValueRow
+                    label="Transporter"
+                    value={`${doc.transport.transporter_name ? `${doc.transport.transporter_name} · ` : ''}${doc.transport.gst_transporter_id}`}
+                    mono
+                  />
+                )}
+                {doc.transport?.lr_no && (
+                  <KeyValueRow
+                    label="L/R No / Date"
+                    value={`${doc.transport.lr_no}${doc.transport.lr_date ? ` (${doc.transport.lr_date})` : ''}`}
+                  />
+                )}
               </Stack>
             </Paper>
           )}
@@ -693,20 +716,102 @@ export function CancelReasonDialog({
 }
 
 export function UpdateVehicleDialog({ open, doc, onClose, onSubmit, isPending }) {
-  const [placeOfChange, setPlaceOfChange] = useState(doc?.company_address?.city || 'Chennai');
-  const [state, setState] = useState(doc?.company_address?.state || 'Tamil Nadu');
+  const tr = doc?.transport || {};
+  const [vehicleNo, setVehicleNo] = useState(tr.vehicle_no || '');
+  const [modeOfTransport, setModeOfTransport] = useState(tr.mode_of_transport || 'Road');
+  const [vehicleType, setVehicleType] = useState(tr.gst_vehicle_type || 'Regular');
+  const [lrNo, setLrNo] = useState(tr.lr_no || '');
+  const [lrDate, setLrDate] = useState(tr.lr_date || '');
+  const [placeOfChange, setPlaceOfChange] = useState(
+    tr.place_of_change || doc?.dispatch_address?.city || doc?.company_address?.city || 'Chennai',
+  );
+  const [state, setState] = useState(
+    tr.part_b_state || doc?.dispatch_address?.state || doc?.company_address?.state || 'Tamil Nadu',
+  );
   const [reason, setReason] = useState(EWB_VEHICLE_REASONS[0]);
   const [remark, setRemark] = useState('');
-  const [validUpto, setValidUpto] = useState(doc?.ewaybill_valid_upto || '');
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle>Update Vehicle (e-Waybill Part-B)</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={1.5} sx={{ mt: 0.5 }}>
-          <Typography variant="caption" color="text.secondary">
-            Uses saved Transport Vehicle No ({doc?.transport?.vehicle_no || 'none on doc'}).
-          </Typography>
+          <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 2, bgcolor: '#F8FAFC' }}>
+            <Stack spacing={0.25}>
+              <Typography variant="caption" color="text.secondary">
+                e-Waybill <strong>{doc?.ewaybill}</strong>
+                {doc?.ewaybill_valid_upto ? ` · Valid Upto ${doc.ewaybill_valid_upto}` : ''}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Part-B updates vehicle/transport details only (use Extend e-Waybill Validity to extend expiry).
+              </Typography>
+            </Stack>
+          </Paper>
+          <Grid container spacing={1.25}>
+            <Grid size={{ xs: 6 }}>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Mode *"
+                value={modeOfTransport}
+                onChange={(e) => setModeOfTransport(e.target.value)}
+              >
+                {TRANSPORT_MODE_OPTIONS.map((m) => (
+                  <MenuItem key={m} value={m}>
+                    {m}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Vehicle Type"
+                value={vehicleType}
+                onChange={(e) => setVehicleType(e.target.value)}
+              >
+                {VEHICLE_TYPE_OPTIONS.map((v) => (
+                  <MenuItem key={v} value={v}>
+                    {v}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+          </Grid>
+          <TextField
+            fullWidth
+            size="small"
+            label="Vehicle No *"
+            value={vehicleNo}
+            onChange={(e) => setVehicleNo(e.target.value.toUpperCase())}
+            placeholder="TN47AB1234"
+          />
+          <Grid container spacing={1.25}>
+            <Grid size={{ xs: 6 }}>
+              <TextField
+                fullWidth
+                size="small"
+                label="L/R No (Trans Doc No)"
+                value={lrNo}
+                onChange={(e) => setLrNo(e.target.value)}
+                placeholder="LR-2026-001"
+              />
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <TextField
+                fullWidth
+                size="small"
+                type="date"
+                label="L/R Date"
+                InputLabelProps={{ shrink: true }}
+                value={lrDate}
+                onChange={(e) => setLrDate(e.target.value)}
+              />
+            </Grid>
+          </Grid>
           <TextField
             fullWidth
             size="small"
@@ -749,13 +854,6 @@ export function UpdateVehicleDialog({ open, doc, onClose, onSubmit, isPending })
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
           />
-          <TextField
-            fullWidth
-            size="small"
-            label="Valid Upto (ISO optional)"
-            value={validUpto}
-            onChange={(e) => setValidUpto(e.target.value)}
-          />
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -765,11 +863,15 @@ export function UpdateVehicleDialog({ open, doc, onClose, onSubmit, isPending })
           disabled={isPending}
           onClick={() =>
             onSubmit({
+              ...(vehicleNo.trim() ? { vehicle_no: vehicleNo.trim() } : {}),
+              mode_of_transport: modeOfTransport,
+              gst_vehicle_type: vehicleType,
+              lr_no: lrNo.trim(),
+              lr_date: lrDate || '',
               place_of_change: placeOfChange,
               state,
               reason,
               remark: remark || reason,
-              ...(validUpto ? { valid_upto: validUpto } : {}),
             })
           }
         >
@@ -782,27 +884,96 @@ export function UpdateVehicleDialog({ open, doc, onClose, onSubmit, isPending })
 
 export function UpdateTransporterDialog({ open, doc, onClose, onSubmit, isPending }) {
   const [transporterId, setTransporterId] = useState(doc?.transport?.gst_transporter_id || '');
-  const [validUpto, setValidUpto] = useState(doc?.ewaybill_valid_upto || '');
+  const [transporterName, setTransporterName] = useState(doc?.transport?.transporter_name || '');
+  const [lookupErr, setLookupErr] = useState(null);
+
+  const transportersQuery = useTransporters({ active: 'true' });
+  const savedTransporters = Array.isArray(transportersQuery.data) ? transportersQuery.data : [];
+  const lookupMut = useLookupTransporter();
+
+  const handleFetchPortal = async () => {
+    const id = transporterId.trim().toUpperCase();
+    if (!id) return;
+    setLookupErr(null);
+    try {
+      const info = await lookupMut.mutateAsync({ trnNo: id, save: true });
+      setTransporterId(info.transporter_id || id);
+      setTransporterName(info.transporter_name || info.legal_name || '');
+    } catch (e) {
+      setLookupErr(e);
+    }
+  };
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle>Update Transporter (e-Waybill)</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={1.5} sx={{ mt: 0.5 }}>
+          {lookupErr && (
+            <AlertBanner
+              type="error"
+              title={lookupErr.code || 'Lookup Failed'}
+              code={lookupErr.code}
+              message={lookupErr.message}
+              onDismiss={() => setLookupErr(null)}
+            />
+          )}
+          {savedTransporters.length > 0 && (
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="Select Saved Transporter"
+              value={
+                savedTransporters.some((t) => t.transporter_id === transporterId) ? transporterId : ''
+              }
+              onChange={(e) => {
+                const t = savedTransporters.find((x) => x.transporter_id === e.target.value);
+                if (!t) return;
+                setTransporterId(t.transporter_id);
+                setTransporterName(t.transporter_name || t.legal_name || '');
+              }}
+            >
+              <MenuItem value="">Pick from Transporter Master...</MenuItem>
+              {savedTransporters.map((t) => (
+                <MenuItem key={t.transporter_id} value={t.transporter_id}>
+                  {t.transporter_name || t.transporter_id} ({t.transporter_id})
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+          <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center' }}>
+            <TextField
+              fullWidth
+              size="small"
+              label="GST Transporter ID (15 chars) *"
+              value={transporterId}
+              onChange={(e) => setTransporterId(e.target.value.toUpperCase())}
+              inputProps={{ maxLength: 15, style: { fontFamily: 'monospace' } }}
+            />
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<SyncOutlinedIcon sx={{ fontSize: 15 }} />}
+              disabled={!transporterId.trim() || lookupMut.isPending}
+              onClick={handleFetchPortal}
+              sx={{ whiteSpace: 'nowrap', height: 40, flexShrink: 0 }}
+            >
+              {lookupMut.isPending ? '...' : 'Fetch'}
+            </Button>
+          </Box>
           <TextField
             fullWidth
             size="small"
-            label="GST Transporter ID (15 chars) *"
-            value={transporterId}
-            onChange={(e) => setTransporterId(e.target.value.toUpperCase())}
+            label="Transporter Name"
+            value={transporterName}
+            onChange={(e) => setTransporterName(e.target.value)}
           />
-          <TextField
-            fullWidth
-            size="small"
-            label="Valid Upto (ISO optional)"
-            value={validUpto}
-            onChange={(e) => setValidUpto(e.target.value)}
-          />
+          {doc?.ewaybill_valid_upto && (
+            <Typography variant="caption" color="text.secondary">
+              Current EWB Valid Upto: <strong>{doc.ewaybill_valid_upto}</strong>
+            </Typography>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -813,7 +984,7 @@ export function UpdateTransporterDialog({ open, doc, onClose, onSubmit, isPendin
           onClick={() =>
             onSubmit({
               gst_transporter_id: transporterId.trim(),
-              ...(validUpto ? { valid_upto: validUpto } : {}),
+              ...(transporterName.trim() ? { transporter_name: transporterName.trim() } : {}),
             })
           }
         >
@@ -825,6 +996,9 @@ export function UpdateTransporterDialog({ open, doc, onClose, onSubmit, isPendin
 }
 
 export function ExtendValidityDialog({ open, doc, onClose, onSubmit, isPending }) {
+  const hasAssignedTransporter = Boolean(
+    doc?.transport?.gst_transporter_id && doc.transport.gst_transporter_id !== doc?.company_gstin,
+  );
   const [currentPlace, setCurrentPlace] = useState(doc?.company_address?.city || '');
   const [currentState, setCurrentState] = useState(doc?.company_address?.state || 'Tamil Nadu');
   const [currentPincode, setCurrentPincode] = useState(doc?.company_address?.pincode || '');
@@ -833,7 +1007,6 @@ export function ExtendValidityDialog({ open, doc, onClose, onSubmit, isPending }
   const [transitType, setTransitType] = useState(EWB_TRANSIT_TYPES[0]);
   const [reason, setReason] = useState(EWB_EXTEND_REASONS[0]);
   const [remark, setRemark] = useState('');
-  const [validUpto, setValidUpto] = useState(doc?.ewaybill_valid_upto || '');
   const [addressLine1, setAddressLine1] = useState('');
   const [addressLine2, setAddressLine2] = useState('');
   const [addressLine3, setAddressLine3] = useState('');
@@ -842,7 +1015,22 @@ export function ExtendValidityDialog({ open, doc, onClose, onSubmit, isPending }
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Extend e-Waybill Validity</DialogTitle>
       <DialogContent dividers>
-        <Grid container spacing={1.5} sx={{ mt: 0.25 }}>
+        <Stack spacing={1.5} sx={{ mt: 0.25 }}>
+          {hasAssignedTransporter && (
+            <AlertBanner
+              type="warning"
+              title="Transporter Assigned"
+              message={`GST Transporter ID (${doc.transport.gst_transporter_id}) is assigned on this e-Waybill. Under GST rules, only the transporter can extend its validity.`}
+            />
+          )}
+          <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 2, bgcolor: '#F8FAFC' }}>
+            <Typography variant="caption" color="text.secondary">
+              e-Waybill <strong>{doc?.ewaybill}</strong> · Current Valid Upto:{' '}
+              <strong>{doc?.ewaybill_valid_upto || 'Not set'}</strong> (portal extends +2 days when within ±8h window)
+            </Typography>
+          </Paper>
+        </Stack>
+        <Grid container spacing={1.5} sx={{ mt: 0.5 }}>
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
               fullWidth
@@ -972,9 +1160,10 @@ export function ExtendValidityDialog({ open, doc, onClose, onSubmit, isPending }
             <TextField
               fullWidth
               size="small"
-              label="Valid Upto (ISO, within ±8h window) *"
-              value={validUpto}
-              onChange={(e) => setValidUpto(e.target.value)}
+              label="Current Valid Upto"
+              value={doc?.ewaybill_valid_upto || 'Loaded from EWB Log'}
+              InputProps={{ readOnly: true }}
+              helperText="Portal allows extension only within ±8h of this expiry"
             />
           </Grid>
           <Grid size={{ xs: 12 }}>
@@ -1010,7 +1199,6 @@ export function ExtendValidityDialog({ open, doc, onClose, onSubmit, isPending }
                 : {}),
               reason,
               remark: remark || reason,
-              valid_upto: validUpto,
             })
           }
         >

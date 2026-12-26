@@ -28,6 +28,7 @@ import AddIcon from '@mui/icons-material/Add';
 import AutoFixHighOutlinedIcon from '@mui/icons-material/AutoFixHighOutlined';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
+import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
 import {
   DOC_TYPE_OPTIONS,
   DOCUMENT_GST_CATEGORIES,
@@ -37,6 +38,7 @@ import {
   VEHICLE_TYPE_OPTIONS,
 } from '../../constants/gstOptions.js';
 import { useGstSettings } from '../../hooks/useGstSettings.js';
+import { useLookupTransporter, useTransporters } from '../../hooks/useTransporters.js';
 import { AlertBanner } from '../ui/AlertBanner.jsx';
 
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
@@ -287,6 +289,9 @@ export function DocumentFormDialog({
       (settingsQuery.data?.auto_generate_e_waybill && ewbEnabled),
   );
   const [autoGenerateOverride, setAutoGenerateOverride] = useState(null);
+  const transportersQuery = useTransporters({ active: 'true' });
+  const savedTransporters = Array.isArray(transportersQuery.data) ? transportersQuery.data : [];
+  const lookupTransporterMut = useLookupTransporter();
   const autoGenerate =
     canAutoGenerate && (autoGenerateOverride !== null ? autoGenerateOverride : defaultAutoGenerate);
 
@@ -994,16 +999,127 @@ export function DocumentFormDialog({
                       ))}
                     </TextField>
                   </Grid>
-                  <Grid size={{ xs: 12, sm: 2.5 }}>
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <TextField
+                      select
+                      fullWidth
+                      size="small"
+                      label="Saved Transporter (Quick Fill)"
+                      value={
+                        savedTransporters.some((t) => t.transporter_id === form.transport.gst_transporter_id)
+                          ? form.transport.gst_transporter_id
+                          : ''
+                      }
+                      onChange={(e) => {
+                        const t = savedTransporters.find((x) => x.transporter_id === e.target.value);
+                        if (!t) return;
+                        setForm((p) => ({
+                          ...p,
+                          transport: {
+                            ...p.transport,
+                            gst_transporter_id: t.transporter_id,
+                            transporter_name: t.transporter_name || t.legal_name || '',
+                            ...(t.default_mode ? { mode_of_transport: t.default_mode } : {}),
+                            ...(!p.transport.vehicle_no && t.default_vehicle_no
+                              ? { vehicle_no: t.default_vehicle_no }
+                              : {}),
+                          },
+                        }));
+                      }}
+                    >
+                      <MenuItem value="">Select from Transporter Master...</MenuItem>
+                      {savedTransporters.map((t) => (
+                        <MenuItem key={t.transporter_id} value={t.transporter_id}>
+                          {t.transporter_name || t.transporter_id} ({t.transporter_id})
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 4.5 }}>
+                    <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center' }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Transporter ID (GSTIN)"
+                        value={form.transport.gst_transporter_id}
+                        onChange={(e) =>
+                          setForm((p) => ({
+                            ...p,
+                            transport: { ...p.transport, gst_transporter_id: e.target.value.toUpperCase() },
+                          }))
+                        }
+                      />
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<SyncOutlinedIcon sx={{ fontSize: 15 }} />}
+                        disabled={!form.transport.gst_transporter_id?.trim() || lookupTransporterMut.isPending}
+                        onClick={async () => {
+                          setError(null);
+                          try {
+                            const res = await lookupTransporterMut.mutateAsync({
+                              trnNo: form.transport.gst_transporter_id.trim(),
+                              save: true,
+                            });
+                            setForm((p) => ({
+                              ...p,
+                              transport: {
+                                ...p.transport,
+                                gst_transporter_id: res.transporter_id || p.transport.gst_transporter_id,
+                                transporter_name: res.transporter_name || res.legal_name || p.transport.transporter_name,
+                              },
+                            }));
+                          } catch (err) {
+                            setError(err);
+                          }
+                        }}
+                        sx={{ whiteSpace: 'nowrap', height: 40, flexShrink: 0 }}
+                      >
+                        {lookupTransporterMut.isPending ? '...' : 'Verify'}
+                      </Button>
+                    </Box>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 3.5 }}>
                     <TextField
                       fullWidth
                       size="small"
-                      label="Transporter ID (GSTIN)"
-                      value={form.transport.gst_transporter_id}
+                      label="Transporter Name"
+                      value={form.transport.transporter_name}
                       onChange={(e) =>
                         setForm((p) => ({
                           ...p,
-                          transport: { ...p.transport, gst_transporter_id: e.target.value },
+                          transport: { ...p.transport, transporter_name: e.target.value },
+                        }))
+                      }
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 6, sm: 4 }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="L/R No (Trans Doc No)"
+                      placeholder="LR-2026-001 (req. for Rail/Air/Ship)"
+                      value={form.transport.lr_no}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          transport: { ...p.transport, lr_no: e.target.value },
+                        }))
+                      }
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 6, sm: 4 }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      type="date"
+                      label="L/R Date"
+                      InputLabelProps={{ shrink: true }}
+                      value={form.transport.lr_date}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          transport: { ...p.transport, lr_date: e.target.value },
                         }))
                       }
                     />

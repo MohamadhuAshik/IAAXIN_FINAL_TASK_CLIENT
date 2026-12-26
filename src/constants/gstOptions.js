@@ -91,6 +91,7 @@ export const NOTIFICATION_CATEGORY_LABELS = {
   notice_due: 'GST Notice',
   books_mismatch: 'Books Check',
   einvoice_failed: 'e-Invoice',
+  ewb_expiring: 'e-Waybill Expiring',
   month_end: 'Month-End Close',
   general: 'General',
 };

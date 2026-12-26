@@ -294,6 +294,11 @@ export function NotificationsPage({ onNavigate }) {
                         Open Calendar
                       </Button>
                     )}
+                    {(alert.entity_type === 'ewaybill' || alert.category === 'ewb_expiring') && onNavigate && (
+                      <Button size="small" variant="text" onClick={() => onNavigate('documents')}>
+                        Open GST Documents
+                      </Button>
+                    )}
                     <Tooltip title={alert.is_read ? 'Mark as unread' : 'Mark as read'}>
                       <IconButton
                         size="small"

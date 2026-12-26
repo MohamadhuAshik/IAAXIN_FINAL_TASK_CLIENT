@@ -6,6 +6,7 @@ import { ComplianceCalendarPage } from './pages/ComplianceCalendarPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { DocumentsPage } from './pages/DocumentsPage.jsx';
 import { DuplicateInvoicesPage } from './pages/DuplicateInvoicesPage.jsx';
+import { EwbTrackerPage } from './pages/EwbTrackerPage.jsx';
 import { GstNoticeGuidePage } from './pages/GstNoticeGuidePage.jsx';
 import { GstChallansPage } from './pages/GstChallansPage.jsx';
 import { GstSettingsPage } from './pages/GstSettingsPage.jsx';
@@ -16,6 +17,7 @@ import { NoticesPage } from './pages/NoticesPage.jsx';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
 import { ReportsPage } from './pages/ReportsPage.jsx';
 import { ReturnHistoryPage } from './pages/ReturnHistoryPage.jsx';
+import { TransportersPage } from './pages/TransportersPage.jsx';
 
 const ROUTE_META = {
   'gst-settings': { section: 'Settings', label: 'GST Settings' },
@@ -23,6 +25,8 @@ const ROUTE_META = {
   'business-profile': { section: 'Settings', label: 'Business Profile' },
   dashboard: { section: 'Reports', label: 'Compliance Dashboard' },
   documents: { section: 'Compliance', label: 'GST Documents' },
+  'ewb-tracker': { section: 'Compliance', label: 'e-Waybill Tracker' },
+  transporters: { section: 'Compliance', label: 'Transporters' },
   'month-end': { section: 'Compliance', label: 'Month-End Close' },
   approvals: { section: 'Compliance', label: 'Approvals Queue' },
   'gst-challans': { section: 'Compliance', label: 'GST Challans' },
@@ -69,6 +73,8 @@ export default function App() {
           onOpenSettings={() => setActiveRoute('gst-settings')}
         />
       )}
+      {activeRoute === 'ewb-tracker' && <EwbTrackerPage />}
+      {activeRoute === 'transporters' && <TransportersPage />}
       {activeRoute === 'month-end' && (
         <MonthEndWizardPage
           key={wizardTarget ? `${wizardTarget.gstin}-${wizardTarget.period}` : 'default'}

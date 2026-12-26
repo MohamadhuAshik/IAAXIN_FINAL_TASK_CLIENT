@@ -177,3 +177,66 @@ export function useRetryBulkJob() {
     },
   });
 }
+
+export function useEwbValidity(filters = {}) {
+  return useQuery({
+    queryKey: ['documents', 'ewb-validity', filters],
+    queryFn: () => gstApi.getEwbValidity(filters),
+  });
+}
+
+export function useRunEwbExpiryWatch() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => gstApi.runEwbExpiryWatch(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: documentKeys.all });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useEwbTracker(filters = {}) {
+  return useQuery({
+    queryKey: ['documents', 'ewb-tracker', filters],
+    queryFn: () => gstApi.listEwbTracker(filters),
+  });
+}
+
+export function useEwbHistory(ewbNo) {
+  return useQuery({
+    queryKey: ['documents', 'ewb-history', String(ewbNo || '')],
+    queryFn: () => gstApi.getEwbHistory(ewbNo),
+    enabled: Boolean(ewbNo),
+  });
+}
+
+export function useSyncEWaybill() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ docType, name, ...payload }) => gstApi.syncEWaybill(docType, name, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: documentKeys.all });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useSyncEwbByDate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => gstApi.syncEwbByDate(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: documentKeys.all }),
+  });
+}
+
+export function useRunEwbStatusSync() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => gstApi.runEwbStatusSync(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: documentKeys.all });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}

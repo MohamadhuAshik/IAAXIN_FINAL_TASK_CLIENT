@@ -58,6 +58,7 @@ import {
   useCancelEWaybill,
   useDocuments,
   useEInvoicePayload,
+  useEwbValidity,
   useExtendEWaybill,
   useGenerateEInvoice,
   useGenerateEWaybill,
@@ -68,6 +69,7 @@ import {
 } from '../hooks/useDocuments.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
 import { BulkEInvoiceDialog } from '../components/documents/BulkEInvoiceDialog.jsx';
+import { EwbHistoryDialog } from '../components/documents/EwbHistoryDialog.jsx';
 import { DocumentFormDialog } from '../components/documents/DocumentFormDialog.jsx';
 import {
   CancelDocumentDialog,
@@ -210,6 +212,7 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
   const [vehicleDoc, setVehicleDoc] = useState(null);
   const [transporterDoc, setTransporterDoc] = useState(null);
   const [extendDoc, setExtendDoc] = useState(null);
+  const [ewbHistoryNo, setEwbHistoryNo] = useState(null);
   const [rowMenuAnchor, setRowMenuAnchor] = useState(null);
   const [rowMenuDoc, setRowMenuDoc] = useState(null);
   const [selectedKeys, setSelectedKeys] = useState([]);
@@ -239,6 +242,18 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
   });
   const bulkJobsQuery = useBulkJobs({}, true);
   const recentJobsCount = Array.isArray(bulkJobsQuery.data) ? bulkJobsQuery.data.length : 0;
+  const ewbValidityQuery = useEwbValidity({});
+  const validityItems = ewbValidityQuery.data?.items || [];
+  const validityByDoc = new Map(validityItems.map((v) => [`${v.doc_type}|${v.name}`, v]));
+  const openExtendDialog = (doc) => {
+    const val = validityByDoc.get(`${doc.doc_type}|${doc.name}`);
+    setExtendDoc(
+      val?.valid_upto ? { ...doc, ewaybill_valid_upto: val.valid_upto } : doc,
+    );
+  };
+  const expiringAlerts = validityItems.filter(
+    (v) => v.validity_state === 'Expiring Soon' || (v.validity_state === 'Expired' && v.within_extend_window),
+  );
 
   const calcMut = useCalculateDocument();
   const saveMut = useSaveDocument();
@@ -584,14 +599,39 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
       return <StatusPill tone="neutral" label="N/A" />;
     }
     if (doc.ewaybill) {
+      const val = validityByDoc.get(`${doc.doc_type}|${doc.name}`);
+      const isExpiring = val?.validity_state === 'Expiring Soon';
+      const isExpired = val?.validity_state === 'Expired';
+      const tone = isExpired ? 'error' : isExpiring ? 'warning' : 'info';
+      const suffix = isExpired
+        ? ' (Expired)'
+        : isExpiring && val?.hours_remaining !== null
+          ? ` (${val.hours_remaining}h)`
+          : '';
+      const tip = val?.valid_upto
+        ? `e-Waybill: ${doc.ewaybill} · Valid upto ${val.valid_upto}${val.hours_remaining !== null ? ` (${val.hours_remaining}h)` : ''}`
+        : `e-Waybill: ${doc.ewaybill}`;
       return (
-        <StatusPill
-          tone="info"
-          icon={<CheckCircleOutlinedIcon />}
-          label={String(doc.ewaybill)}
-          tooltip={`e-Waybill: ${doc.ewaybill}`}
-          onClick={() => setDetailDoc(doc)}
-        />
+        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+          <StatusPill
+            tone={tone}
+            icon={<CheckCircleOutlinedIcon />}
+            label={`${doc.ewaybill}${suffix}`}
+            tooltip={tip}
+            onClick={() => setDetailDoc(doc)}
+          />
+          {val?.can_extend_now && (
+            <Chip
+              size="small"
+              label="Extend"
+              clickable
+              color="warning"
+              variant="outlined"
+              onClick={() => openExtendDialog(doc)}
+              sx={{ height: 22, fontSize: '0.68rem', fontWeight: 700 }}
+            />
+          )}
+        </Box>
       );
     }
     if (doc.e_waybill_status === 'Failed') {
@@ -687,6 +727,7 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
               overallQuery.refetch();
               docsQuery.refetch();
               bulkJobsQuery.refetch();
+              ewbValidityQuery.refetch();
             }}
             disabled={docsQuery.isFetching}
             sx={{ whiteSpace: 'nowrap', height: 32, px: 1.4, fontSize: '0.78rem' }}
@@ -729,6 +770,64 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
           message={feedback.message}
           onDismiss={() => setFeedback(null)}
         />
+      )}
+
+      {expiringAlerts.length > 0 && (
+        <Paper
+          variant="outlined"
+          sx={{
+            px: 2,
+            py: 1.4,
+            borderRadius: 2.5,
+            bgcolor: '#FFFBEB',
+            borderColor: '#FCD34D',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 1.5,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+            <ScheduleOutlinedIcon sx={{ color: '#B45309', fontSize: 20, flexShrink: 0 }} />
+            <Box>
+              <Typography variant="body2" fontWeight={700} color="#92400E">
+                {expiringAlerts.length} active e-Waybill(s) in ±8h Expiry / Extend Window
+              </Typography>
+              <Typography variant="caption" color="#B45309">
+                {expiringAlerts
+                  .slice(0, 3)
+                  .map((v) =>
+                    v.validity_state === 'Expired'
+                      ? `EWB ${v.ewaybill} (${v.name}) expired ${Math.abs(v.hours_remaining)}h ago`
+                      : `EWB ${v.ewaybill} (${v.name}) expires in ${v.hours_remaining}h`,
+                  )
+                  .join(' · ')}
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', ml: 'auto' }}>
+            {expiringAlerts
+              .filter((v) => v.can_extend_now)
+              .slice(0, 2)
+              .map((v) => {
+                const matchDoc = overallItems.find((d) => d.doc_type === v.doc_type && d.name === v.name);
+                if (!matchDoc) return null;
+                return (
+                  <Button
+                    key={`${v.doc_type}-${v.name}`}
+                    size="small"
+                    variant="contained"
+                    color="warning"
+                    onClick={() => openExtendDialog(matchDoc)}
+                    sx={{ height: 30, fontSize: '0.76rem', fontWeight: 700 }}
+                  >
+                    Extend {v.name}
+                  </Button>
+                );
+              })}
+          </Box>
+        </Paper>
       )}
 
       {/* 4 Pastel KPI Cards */}
@@ -1344,6 +1443,16 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
         {rowMenuDoc?.doc_type !== 'bill_of_entry' && rowMenuDoc?.ewaybill && (
           <MenuItem
             onClick={() => {
+              setEwbHistoryNo(String(rowMenuDoc.ewaybill));
+              setRowMenuAnchor(null);
+            }}
+          >
+            e-Waybill Status &amp; History
+          </MenuItem>
+        )}
+        {rowMenuDoc?.doc_type !== 'bill_of_entry' && rowMenuDoc?.ewaybill && (
+          <MenuItem
+            onClick={() => {
               setVehicleDoc(rowMenuDoc);
               setRowMenuAnchor(null);
             }}
@@ -1364,7 +1473,7 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
         {rowMenuDoc?.doc_type !== 'bill_of_entry' && rowMenuDoc?.ewaybill && (
           <MenuItem
             onClick={() => {
-              setExtendDoc(rowMenuDoc);
+              openExtendDialog(rowMenuDoc);
               setRowMenuAnchor(null);
             }}
           >
@@ -1524,6 +1633,7 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
 
       {vehicleDoc && (
         <UpdateVehicleDialog
+          key={`veh-${vehicleDoc.doc_type}-${vehicleDoc.name}`}
           open={Boolean(vehicleDoc)}
           doc={vehicleDoc}
           isPending={updateVehMut.isPending}
@@ -1541,6 +1651,7 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
 
       {transporterDoc && (
         <UpdateTransporterDialog
+          key={`trn-${transporterDoc.doc_type}-${transporterDoc.name}`}
           open={Boolean(transporterDoc)}
           doc={transporterDoc}
           isPending={updateTransMut.isPending}
@@ -1558,6 +1669,7 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
 
       {extendDoc && (
         <ExtendValidityDialog
+          key={`ext-${extendDoc.doc_type}-${extendDoc.name}`}
           open={Boolean(extendDoc)}
           doc={extendDoc}
           isPending={extendMut.isPending}
@@ -1567,7 +1679,10 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
             setExtendDoc(null);
             await runAction(
               () => extendMut.mutateAsync({ docType: target.doc_type, name: target.name, ...body }),
-              () => `Validity extended for e-Waybill ${target.ewaybill}.`,
+              (res) =>
+                res?.result?.validUpto
+                  ? `Validity extended for e-Waybill ${target.ewaybill}. New Valid Upto: ${res.result.validUpto}`
+                  : `Validity extended for e-Waybill ${target.ewaybill}.`,
             );
           }}
         />
@@ -1579,6 +1694,14 @@ export function DocumentsPage({ onOpenRegistry, onOpenSettings }) {
           open={bulkDialogOpen}
           initialJob={activeBulkJob}
           onClose={() => setBulkDialogOpen(false)}
+        />
+      )}
+
+      {ewbHistoryNo && (
+        <EwbHistoryDialog
+          open={Boolean(ewbHistoryNo)}
+          ewbNo={ewbHistoryNo}
+          onClose={() => setEwbHistoryNo(null)}
         />
       )}
 
