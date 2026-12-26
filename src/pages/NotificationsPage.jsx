@@ -32,6 +32,8 @@ import {
   useRunDueReminders,
 } from '../hooks/useNotifications.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
+import { SmartPagination } from '../components/ui/SmartPagination.jsx';
+import { usePagination } from '../hooks/usePagination.js';
 
 function severityStyle(severity) {
   if (severity === 'critical') {
@@ -76,6 +78,7 @@ export function NotificationsPage({ onNavigate }) {
   const runRemindersMutation = useRunDueReminders();
 
   const items = data?.items || [];
+  const pagination = usePagination(items);
   const unreadCount = data?.unread_count ?? 0;
   const totalCount = data?.total ?? 0;
   const activeError =
@@ -222,7 +225,7 @@ export function NotificationsPage({ onNavigate }) {
         </Paper>
       ) : (
         <Stack spacing={1.25}>
-          {items.map((alert) => {
+          {pagination.pagedItems.map((alert) => {
             const tone = severityStyle(alert.severity);
             const categoryLabel = NOTIFICATION_CATEGORY_LABELS[alert.category] || alert.category;
             return (
@@ -319,6 +322,11 @@ export function NotificationsPage({ onNavigate }) {
               </Paper>
             );
           })}
+          {pagination.showPagination && (
+            <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
+              <SmartPagination pagination={pagination} borderTop={false} />
+            </Paper>
+          )}
         </Stack>
       )}
     </Stack>

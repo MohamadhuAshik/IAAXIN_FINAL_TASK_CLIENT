@@ -17,9 +17,7 @@ import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
 import { useEwbHistory, useSyncEWaybill } from '../../hooks/useDocuments.js';
 import { AlertBanner } from '../ui/AlertBanner.jsx';
-
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const fmt = (n) => `₹ ${INR.format(Number(n) || 0)}`;
+import { formatInr as fmt } from '../../utils/currency.js';
 
 const STATE_CHIP = {
   Active: { bg: '#ECFDF5', color: '#047857' },

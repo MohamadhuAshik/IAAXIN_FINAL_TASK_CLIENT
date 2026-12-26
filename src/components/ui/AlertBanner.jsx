@@ -3,7 +3,14 @@ import { Alert, AlertTitle, Chip, Stack } from '@mui/material';
 export function AlertBanner({ type = 'info', title, message, code, onDismiss }) {
   if (!message) return null;
 
-  const severity = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+  const severity =
+    type === 'error'
+      ? 'error'
+      : type === 'warning'
+        ? 'warning'
+        : type === 'success'
+          ? 'success'
+          : 'info';
 
   return (
     <Alert severity={severity} onClose={onDismiss} sx={{ borderRadius: 2.5 }}>

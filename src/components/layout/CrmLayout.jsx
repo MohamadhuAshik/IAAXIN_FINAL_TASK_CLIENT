@@ -16,19 +16,17 @@ import {
   ListItemIcon,
   ListItemText,
   Popover,
-  Stack,
   Toolbar,
   Tooltip,
   Typography,
 } from '@mui/material';
-import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
-import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
-import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
@@ -51,7 +49,7 @@ import { useMarkAllNotificationsRead, useNotifications } from '../../hooks/useNo
 const DRAWER_EXPANDED = 232;
 const DRAWER_COLLAPSED = 68;
 
-const COMPLIANCE_NAV = [
+const PRIMARY_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: <DashboardOutlinedIcon fontSize="small" /> },
   { id: 'documents', label: 'GST Documents', icon: <ReceiptLongOutlinedIcon fontSize="small" /> },
   { id: 'ewb-tracker', label: 'e-Waybill Tracker', icon: <TimelineOutlinedIcon fontSize="small" /> },
@@ -69,24 +67,23 @@ const COMPLIANCE_NAV = [
   { id: 'notifications', label: 'Notification Centre', icon: <NotificationsNoneOutlinedIcon fontSize="small" /> },
 ];
 
-const COMPLIANCE_ROUTES = new Set(COMPLIANCE_NAV.map((item) => item.id));
-
 const SETTINGS_NAV = [
   { id: 'gst-settings', label: 'GST Settings', icon: <TuneOutlinedIcon fontSize="small" /> },
   { id: 'gstin-registry', label: 'GSTIN Registry', icon: <StorefrontOutlinedIcon fontSize="small" /> },
   { id: 'business-profile', label: 'Business Profile', icon: <BusinessOutlinedIcon fontSize="small" /> },
 ];
 
+const SETTINGS_ROUTES = new Set(SETTINGS_NAV.map((item) => item.id));
+
 export function CrmLayout({
   activeRoute,
   onNavigate,
-  breadcrumbSection = 'Settings',
+  breadcrumbSection = 'Workspace',
   breadcrumbLabel,
   children,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [complianceOpen, setComplianceOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [bellAnchor, setBellAnchor] = useState(null);
 
@@ -94,7 +91,7 @@ export function CrmLayout({
   const markAllReadMutation = useMarkAllNotificationsRead();
   const unreadCount = notifData?.unread_count ?? 0;
   const recentUnread = notifData?.items || [];
-  const inComplianceSection = COMPLIANCE_ROUTES.has(activeRoute);
+  const inSettingsSection = SETTINGS_ROUTES.has(activeRoute);
 
   const drawerWidth = collapsed ? DRAWER_COLLAPSED : DRAWER_EXPANDED;
 
@@ -129,10 +126,17 @@ export function CrmLayout({
             alignItems: 'center',
             justifyContent: mini ? 'center' : 'space-between',
             px: mini ? 1 : 2,
+            flexShrink: 0,
           }}
         >
           {!mini && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+            <Box
+              onClick={() => {
+                onNavigate('dashboard');
+                setMobileOpen(false);
+              }}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, cursor: 'pointer' }}
+            >
               <Box
                 sx={{
                   width: 30,
@@ -175,92 +179,87 @@ export function CrmLayout({
 
         <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
 
-        {/* Compliance + Settings Dropdowns */}
-        <Box sx={{ flex: 1, px: mini ? 1 : 1.5, py: 1.75, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Box>
-            <Tooltip title={mini ? 'Compliance' : ''} placement="right">
-              <ListItemButton
-                onClick={() => handleGroupToggle(isMobile, setComplianceOpen)}
-                sx={{
-                  borderRadius: 1.75,
-                  py: 0.9,
-                  px: mini ? 0 : 1.5,
-                  justifyContent: mini ? 'center' : 'space-between',
-                  color: '#FFFFFF',
-                  bgcolor: inComplianceSection ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
-                  border: inComplianceSection ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
-                  '&:hover': { bgcolor: 'rgba(79, 70, 229, 0.32)' },
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                  <EventNoteOutlinedIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
-                  {!mini && (
-                    <Typography sx={{ fontSize: '0.83rem', fontWeight: 600 }}>
-                      Compliance
-                    </Typography>
-                  )}
-                </Box>
-                {!mini &&
-                  (complianceOpen ? (
-                    <ExpandLessIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
-                  ) : (
-                    <ExpandMoreIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
-                  ))}
-              </ListItemButton>
-            </Tooltip>
-
-            <Collapse in={!mini && complianceOpen} timeout="auto" unmountOnExit>
-              <List disablePadding sx={{ mt: 0.75, pl: 1, display: 'flex', flexDirection: 'column', gap: 0.4 }}>
-                {COMPLIANCE_NAV.map((item) => {
-                  const active = activeRoute === item.id;
-                  return (
-                    <ListItemButton
-                      key={item.id}
-                      onClick={() => {
-                        onNavigate(item.id);
-                        setMobileOpen(false);
-                      }}
+        {/* Flat Top-Level Navigation + Settings Section */}
+        <Box
+          sx={{
+            flex: 1,
+            overflowY: 'auto',
+            px: mini ? 1 : 1.5,
+            py: 1.5,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1.25,
+          }}
+        >
+          <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.4 }}>
+            {PRIMARY_NAV.map((item) => {
+              const active = activeRoute === item.id;
+              return (
+                <Tooltip key={item.id} title={mini ? item.label : ''} placement="right">
+                  <ListItemButton
+                    onClick={() => {
+                      onNavigate(item.id);
+                      setMobileOpen(false);
+                    }}
+                    sx={{
+                      borderRadius: 1.75,
+                      py: 0.8,
+                      px: mini ? 0 : 1.35,
+                      justifyContent: mini ? 'center' : 'flex-start',
+                      color: active ? '#FFFFFF' : '#94A3B8',
+                      bgcolor: active ? 'rgba(79, 70, 229, 0.35)' : 'transparent',
+                      borderLeft: !mini && active ? '3px solid #818CF8' : !mini ? '3px solid transparent' : 'none',
+                      '&:hover': {
+                        bgcolor: active ? 'rgba(79, 70, 229, 0.42)' : 'rgba(255,255,255,0.06)',
+                        color: '#FFFFFF',
+                      },
+                    }}
+                  >
+                    <ListItemIcon
                       sx={{
-                        borderRadius: 1.75,
-                        py: 0.8,
-                        px: 1.5,
-                        color: active ? '#FFFFFF' : '#94A3B8',
-                        bgcolor: active ? 'rgba(79, 70, 229, 0.35)' : 'transparent',
-                        borderLeft: active ? '3px solid #818CF8' : '3px solid transparent',
-                        '&:hover': {
-                          bgcolor: active ? 'rgba(79, 70, 229, 0.42)' : 'rgba(255,255,255,0.06)',
-                          color: '#FFFFFF',
-                        },
+                        minWidth: mini ? 0 : 30,
+                        justifyContent: 'center',
+                        color: active ? '#C7D2FE' : 'inherit',
                       }}
                     >
-                      <ListItemIcon sx={{ minWidth: 30, color: active ? '#C7D2FE' : 'inherit' }}>
-                        {item.icon}
-                      </ListItemIcon>
-                      <ListItemText
-                        primary={item.label}
-                        primaryTypographyProps={{ fontSize: '0.8rem', fontWeight: active ? 600 : 500, noWrap: true }}
-                      />
-                      {item.id === 'notifications' && unreadCount > 0 && (
-                        <Chip
-                          size="small"
-                          label={unreadCount}
-                          sx={{
-                            height: 18,
-                            minWidth: 22,
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            bgcolor: '#EF4444',
-                            color: '#FFFFFF',
-                            '& .MuiChip-label': { px: 0.75 },
-                          }}
-                        />
+                      {item.id === 'notifications' && mini && unreadCount > 0 ? (
+                        <Badge badgeContent={unreadCount} color="error" max={99}>
+                          {item.icon}
+                        </Badge>
+                      ) : (
+                        item.icon
                       )}
-                    </ListItemButton>
-                  );
-                })}
-              </List>
-            </Collapse>
-          </Box>
+                    </ListItemIcon>
+                    {!mini && (
+                      <>
+                        <ListItemText
+                          primary={item.label}
+                          primaryTypographyProps={{ fontSize: '0.8rem', fontWeight: active ? 600 : 500, noWrap: true }}
+                        />
+                        {item.id === 'notifications' && unreadCount > 0 && (
+                          <Chip
+                            size="small"
+                            label={unreadCount}
+                            sx={{
+                              height: 18,
+                              minWidth: 22,
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              bgcolor: '#EF4444',
+                              color: '#FFFFFF',
+                              '& .MuiChip-label': { px: 0.75 },
+                            }}
+                          />
+                        )}
+                      </>
+                    )}
+                  </ListItemButton>
+                </Tooltip>
+              );
+            })}
+          </List>
+
+          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)', my: 0.25 }} />
 
           <Box>
             <Tooltip title={mini ? 'Settings' : ''} placement="right">
@@ -268,12 +267,12 @@ export function CrmLayout({
                 onClick={() => handleGroupToggle(isMobile, setSettingsOpen)}
                 sx={{
                   borderRadius: 1.75,
-                  py: 0.9,
-                  px: mini ? 0 : 1.5,
+                  py: 0.85,
+                  px: mini ? 0 : 1.35,
                   justifyContent: mini ? 'center' : 'space-between',
                   color: '#FFFFFF',
-                  bgcolor: !inComplianceSection ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
-                  border: !inComplianceSection ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
+                  bgcolor: inSettingsSection ? 'rgba(79, 70, 229, 0.28)' : 'rgba(255,255,255,0.04)',
+                  border: inSettingsSection ? '1px solid rgba(129, 140, 248, 0.3)' : '1px solid transparent',
                   '&:hover': {
                     bgcolor: 'rgba(79, 70, 229, 0.38)',
                   },
@@ -282,7 +281,7 @@ export function CrmLayout({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
                   <SettingsOutlinedIcon fontSize="small" sx={{ color: '#C7D2FE' }} />
                   {!mini && (
-                    <Typography sx={{ fontSize: '0.83rem', fontWeight: 600 }}>
+                    <Typography sx={{ fontSize: '0.82rem', fontWeight: 600 }}>
                       Settings
                     </Typography>
                   )}
@@ -319,7 +318,7 @@ export function CrmLayout({
                       sx={{
                         borderRadius: 1.75,
                         py: 0.8,
-                        px: 1.5,
+                        px: 1.35,
                         color: active ? '#FFFFFF' : '#94A3B8',
                         bgcolor: active ? 'rgba(79, 70, 229, 0.35)' : 'transparent',
                         borderLeft: active ? '3px solid #818CF8' : '3px solid transparent',
@@ -446,7 +445,15 @@ export function CrmLayout({
                 transformOrigin={{ vertical: 'top', horizontal: 'right' }}
                 slotProps={{ paper: { sx: { width: 340, mt: 1, p: 1.5 } } }}
               >
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 0.5, pb: 1 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    px: 0.5,
+                    pb: 1,
+                  }}
+                >
                   <Typography fontWeight={700} fontSize="0.86rem">
                     Unread Alerts ({unreadCount})
                   </Typography>
@@ -459,7 +466,7 @@ export function CrmLayout({
                       Mark all read
                     </Button>
                   )}
-                </Stack>
+                </Box>
                 <Divider />
                 {recentUnread.length === 0 ? (
                   <Typography variant="body2" color="text.secondary" sx={{ py: 2.5, textAlign: 'center' }}>
@@ -546,11 +553,11 @@ export function CrmLayout({
               underline="hover"
               color="text.secondary"
               sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
-              onClick={() => onNavigate(breadcrumbSection === 'Compliance' ? 'compliance-calendar' : 'gst-settings')}
+              onClick={() => onNavigate(breadcrumbSection === 'Settings' ? 'gst-settings' : 'dashboard')}
             >
-              {breadcrumbSection === 'Compliance'
-                ? <EventNoteOutlinedIcon sx={{ mr: 0.5, fontSize: 14 }} />
-                : <SettingsOutlinedIcon sx={{ mr: 0.5, fontSize: 14 }} />}
+              {breadcrumbSection === 'Settings'
+                ? <SettingsOutlinedIcon sx={{ mr: 0.5, fontSize: 14 }} />
+                : <DashboardOutlinedIcon sx={{ mr: 0.5, fontSize: 14 }} />}
               {breadcrumbSection}
             </Link>
             <Typography color="text.primary" sx={{ fontSize: '0.75rem', fontWeight: 600 }}>

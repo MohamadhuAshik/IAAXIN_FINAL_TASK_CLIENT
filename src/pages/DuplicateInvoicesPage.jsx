@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import {
+  Alert,
   Box,
   Button,
   Chip,
   FormControlLabel,
   Grid,
+  LinearProgress,
   MenuItem,
   Paper,
   Stack,
@@ -27,9 +29,9 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { useGstins } from '../hooks/useGstinRegistry.js';
 import { useDuplicateScan, useResolveDuplicate, useTriggerDuplicateScan } from '../hooks/useDuplicates.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
-
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const fmt = (n) => `₹ ${INR.format(Number(n) || 0)}`;
+import { SmartPagination } from '../components/ui/SmartPagination.jsx';
+import { usePagination } from '../hooks/usePagination.js';
+import { formatInr as fmt } from '../utils/currency.js';
 
 function matchBadgeStyle(type) {
   if (type === 'Exact Normalized') return { bgcolor: '#FFE4E6', color: '#BE123C' };
@@ -42,6 +44,29 @@ function resolutionBadgeStyle(status) {
   if (status === 'Ignored') return { bgcolor: '#F1F5F9', color: '#475569' };
   return { bgcolor: '#FEF3C7', color: '#B45309' };
 }
+
+const TABLE_SX = {
+  '& thead th': {
+    bgcolor: '#F8FAFC',
+    color: '#475569',
+    fontSize: '0.72rem',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    borderBottom: '1.5px solid #E2E8F0',
+    py: 1.35,
+    whiteSpace: 'nowrap',
+  },
+  '& tbody td': {
+    py: 1.5,
+    borderBottomColor: '#F1F5F9',
+    fontSize: '0.825rem',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  '& tbody tr:last-of-type td': {
+    borderBottom: 0,
+  },
+};
 
 export function DuplicateInvoicesPage({ onOpenRegistry }) {
   const gstinsQuery = useGstins();
@@ -74,6 +99,7 @@ export function DuplicateInvoicesPage({ onOpenRegistry }) {
     itc_at_risk: 0,
   };
   const rows = scanQuery.data?.items || [];
+  const pagination = usePagination(rows);
 
   const handleTriggerScan = async () => {
     setFeedback(null);
@@ -117,184 +143,194 @@ export function DuplicateInvoicesPage({ onOpenRegistry }) {
 
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ sm: 'center' }}
-        gap={2}
-        sx={{ mb: 2.5 }}
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 2,
+          width: '100%',
+          mb: 2.5,
+        }}
       >
-        <Box>
-          <Stack direction="row" alignItems="center" gap={1.25}>
-            <ContentCopyOutlinedIcon sx={{ color: 'primary.main', fontSize: 28 }} />
-            <Typography variant="h4">Duplicate Purchase Detection</Typography>
-          </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
-            Scan vendor bills across financial years using normalized bill numbers, fuzzy similarity, and amount/date proximity to block double ITC claims.
-          </Typography>
-        </Box>
+        <Stack direction="row" alignItems="center" gap={1.25}>
+          <ContentCopyOutlinedIcon sx={{ color: 'primary.main', fontSize: 28 }} />
+          <Typography variant="h4">Duplicate Purchase Detection</Typography>
+        </Stack>
         <Button
+          size="small"
           variant="contained"
-          startIcon={<SyncOutlinedIcon />}
+          startIcon={<SyncOutlinedIcon sx={{ fontSize: 16 }} />}
           disabled={triggerMut.isPending}
           onClick={handleTriggerScan}
+          sx={{ ml: 'auto', flexShrink: 0, whiteSpace: 'nowrap', height: 32, px: 1.75 }}
         >
-          Run Scan &amp; Notify
+          {triggerMut.isPending ? 'Scanning...' : 'Run Scan & Notify'}
         </Button>
-      </Stack>
+      </Box>
 
       {feedback && (
         <Box sx={{ mb: 2 }}>
-          <AlertBanner severity={feedback.type === 'error' ? 'error' : feedback.type === 'warning' ? 'warning' : feedback.type === 'info' ? 'info' : 'success'}>
-            {feedback.message}
-          </AlertBanner>
+          <AlertBanner
+            type={feedback.type}
+            message={feedback.message}
+            onDismiss={() => setFeedback(null)}
+          />
         </Box>
       )}
 
       {!gstins.length && !gstinsQuery.isLoading && (
-        <AlertBanner severity="warning">
-          Register at least one active GSTIN to filter company purchase invoices.{' '}
-          <Button size="small" onClick={onOpenRegistry} sx={{ ml: 1 }}>
-            Register GSTIN
-          </Button>
-        </AlertBanner>
+        <Alert
+          severity="warning"
+          sx={{ mb: 2, borderRadius: 2.5 }}
+          action={
+            <Button size="small" color="inherit" onClick={onOpenRegistry}>
+              Register GSTIN
+            </Button>
+          }
+        >
+          Register at least one active GSTIN to filter company purchase invoices.
+        </Alert>
       )}
 
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
         <Grid size={{ xs: 6, md: 3 }}>
-          <Paper variant="outlined" sx={{ p: 2, bgcolor: '#EFF6FF', borderColor: 'transparent' }}>
+          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2.5, bgcolor: '#EFF6FF', borderColor: 'transparent' }}>
             <Typography variant="caption" fontWeight={700} color="text.secondary">
               Invoices Scanned
             </Typography>
-            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5 }}>
+            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
               {summary.total_scanned}
             </Typography>
           </Paper>
         </Grid>
 
         <Grid size={{ xs: 6, md: 3 }}>
-          <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFF1F2', borderColor: 'transparent' }}>
+          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2.5, bgcolor: '#FFF1F2', borderColor: 'transparent' }}>
             <Stack direction="row" alignItems="center" gap={0.75}>
               <ErrorOutlineOutlinedIcon fontSize="small" sx={{ color: '#BE123C' }} />
               <Typography variant="caption" fontWeight={700} color="text.secondary">
                 Exact Normalized
               </Typography>
             </Stack>
-            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5 }}>
+            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
               {summary.exact_normalized}
             </Typography>
           </Paper>
         </Grid>
 
         <Grid size={{ xs: 6, md: 3 }}>
-          <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFFBEB', borderColor: 'transparent' }}>
+          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2.5, bgcolor: '#FFFBEB', borderColor: 'transparent' }}>
             <Stack direction="row" alignItems="center" gap={0.75}>
               <WarningAmberRoundedIcon fontSize="small" sx={{ color: '#B45309' }} />
               <Typography variant="caption" fontWeight={700} color="text.secondary">
                 Fuzzy / Same Amount
               </Typography>
             </Stack>
-            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5 }}>
+            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
               {summary.fuzzy_match + summary.same_amount_date}
             </Typography>
           </Paper>
         </Grid>
 
         <Grid size={{ xs: 6, md: 3 }}>
-          <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FEF2F2', borderColor: 'transparent' }}>
+          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2.5, bgcolor: '#FEF2F2', borderColor: 'transparent' }}>
             <Typography variant="caption" fontWeight={700} color="text.secondary">
               Duplicate ITC at Risk
             </Typography>
-            <Typography variant="h4" fontWeight={700} color="error.main" sx={{ mt: 0.5 }}>
+            <Typography variant="h4" fontWeight={700} color="error.main" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
               {fmt(summary.itc_at_risk)}
             </Typography>
           </Paper>
         </Grid>
       </Grid>
 
-      <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-        <Grid container spacing={2} alignItems="center">
-          <Grid size={{ xs: 12, md: 4 }}>
-            <TextField
-              select
-              fullWidth
-              size="small"
-              label="Company GSTIN"
-              value={gstin}
-              onChange={(e) => setGstin(e.target.value)}
-            >
-              <MenuItem value="">All GSTINs</MenuItem>
-              {gstins.map((g) => (
-                <MenuItem key={g.gstin} value={g.gstin}>
-                  {g.gstin} — {g.branch_name || g.state}
-                </MenuItem>
-              ))}
-            </TextField>
+      <Paper variant="outlined" sx={{ mb: 2, overflow: 'hidden' }}>
+        {(scanQuery.isFetching || triggerMut.isPending) && <LinearProgress sx={{ height: 2 }} />}
+        <Box sx={{ p: 2 }}>
+          <Grid container spacing={2} alignItems="center">
+            <Grid size={{ xs: 12, md: 4 }}>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Company GSTIN"
+                value={gstin}
+                onChange={(e) => setGstin(e.target.value)}
+              >
+                <MenuItem value="">All GSTINs</MenuItem>
+                {gstins.map((g) => (
+                  <MenuItem key={g.gstin} value={g.gstin}>
+                    {g.gstin} — {g.branch_name || g.state}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 6, md: 3 }}>
+              <TextField
+                fullWidth
+                size="small"
+                label="Fiscal Year (optional)"
+                placeholder="e.g., 2026-27"
+                value={fiscalYear}
+                onChange={(e) => setFiscalYear(e.target.value)}
+              />
+            </Grid>
+            <Grid size={{ xs: 6, md: 2.5 }}>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Min Similarity"
+                value={minScore}
+                onChange={(e) => setMinScore(e.target.value)}
+              >
+                <MenuItem value="100">100% (Exact only)</MenuItem>
+                <MenuItem value="95">95%</MenuItem>
+                <MenuItem value="90">90% (Recommended)</MenuItem>
+                <MenuItem value="80">80% (Broad)</MenuItem>
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 12, md: 2.5 }} sx={{ display: 'flex', justifyContent: { md: 'flex-end' } }}>
+              <FormControlLabel
+                control={<Switch size="small" checked={includeIgnored} onChange={(e) => setIncludeIgnored(e.target.checked)} />}
+                label={<Typography variant="body2">Show Ignored Pairs</Typography>}
+                sx={{ mr: 0 }}
+              />
+            </Grid>
           </Grid>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <TextField
-              fullWidth
-              size="small"
-              label="Fiscal Year (optional)"
-              placeholder="e.g., 2026-27"
-              value={fiscalYear}
-              onChange={(e) => setFiscalYear(e.target.value)}
-            />
-          </Grid>
-          <Grid size={{ xs: 6, md: 2 }}>
-            <TextField
-              select
-              fullWidth
-              size="small"
-              label="Min Similarity"
-              value={minScore}
-              onChange={(e) => setMinScore(e.target.value)}
-            >
-              <MenuItem value="100">100% (Exact only)</MenuItem>
-              <MenuItem value="95">95%</MenuItem>
-              <MenuItem value="90">90% (Recommended)</MenuItem>
-              <MenuItem value="80">80% (Broad)</MenuItem>
-            </TextField>
-          </Grid>
-          <Grid size={{ xs: 12, md: 3 }}>
-            <FormControlLabel
-              control={<Switch size="small" checked={includeIgnored} onChange={(e) => setIncludeIgnored(e.target.checked)} />}
-              label={<Typography variant="body2">Show Ignored Pairs</Typography>}
-            />
-          </Grid>
-        </Grid>
+        </Box>
       </Paper>
 
-      <Paper variant="outlined">
+      <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
         <TableContainer>
-          <Table size="small">
+          <Table size="small" sx={TABLE_SX}>
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                <TableCell sx={{ fontWeight: 700 }}>Supplier</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Primary Invoice</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Suspect Duplicate</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Detection &amp; Score</TableCell>
-                <TableCell sx={{ fontWeight: 700 }} align="right">
-                  ITC at Risk
-                </TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-                <TableCell sx={{ fontWeight: 700 }} align="right">
-                  Actions
-                </TableCell>
+              <TableRow>
+                <TableCell>Supplier</TableCell>
+                <TableCell>Primary Invoice</TableCell>
+                <TableCell>Suspect Duplicate</TableCell>
+                <TableCell>Detection &amp; Score</TableCell>
+                <TableCell align="right">ITC at Risk</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell align="right">Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {!rows.length && (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                  <TableCell colSpan={7} align="center" sx={{ py: 5 }}>
                     <CheckCircleOutlinedIcon color="success" sx={{ fontSize: 32, mb: 0.75 }} />
-                    <Typography variant="body2" color="text.secondary">
-                      No duplicate purchase invoices found for the current filters.
+                    <Typography variant="body2" fontWeight={600} color="text.primary">
+                      No duplicate purchase invoices detected
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      All scanned vendor bills match unique supplier + bill numbers above {minScore}% threshold.
                     </Typography>
                   </TableCell>
                 </TableRow>
               )}
-              {rows.map((row) => {
+              {pagination.pagedItems.map((row) => {
                 const matchStyle = matchBadgeStyle(row.match_type);
                 const resStyle = resolutionBadgeStyle(row.resolution_status);
                 return (
@@ -303,12 +339,12 @@ export function DuplicateInvoicesPage({ onOpenRegistry }) {
                       <Typography variant="body2" fontWeight={700}>
                         {row.supplier_name}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
                         {row.supplier_gstin || 'Unregistered'} · FY {row.fy}
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" fontWeight={600}>
+                      <Typography variant="body2" fontWeight={600} sx={{ fontFamily: 'monospace' }}>
                         {row.primary.name}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" display="block">
@@ -316,7 +352,7 @@ export function DuplicateInvoicesPage({ onOpenRegistry }) {
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" fontWeight={600} color="error.main">
+                      <Typography variant="body2" fontWeight={600} color="error.main" sx={{ fontFamily: 'monospace' }}>
                         {row.duplicate.name}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" display="block">
@@ -373,6 +409,7 @@ export function DuplicateInvoicesPage({ onOpenRegistry }) {
             </TableBody>
           </Table>
         </TableContainer>
+        <SmartPagination pagination={pagination} />
       </Paper>
     </Box>
   );

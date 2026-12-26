@@ -39,8 +39,9 @@ import {
 import { useRunDueReminders } from '../hooks/useNotifications.js';
 import { NoticeDialog } from '../components/notices/NoticeDialog.jsx';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
-
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+import { SmartPagination } from '../components/ui/SmartPagination.jsx';
+import { usePagination } from '../hooks/usePagination.js';
+import { INR } from '../utils/currency.js';
 
 function KpiCard({ label, value, bg, iconBg, icon }) {
   return (
@@ -146,6 +147,8 @@ export function NoticesPage({ onOpenGuide }) {
         .some((v) => String(v).toLowerCase().includes(q)),
     );
   }, [data, search]);
+
+  const pagination = usePagination(items);
 
   const activeError =
     loadError || createMutation.error || updateMutation.error || deleteMutation.error || remindersMutation.error;
@@ -381,7 +384,7 @@ export function NoticesPage({ onOpenGuide }) {
                 </TableCell>
               </TableRow>
             )}
-            {items.map((item) => {
+            {pagination.pagedItems.map((item) => {
               const chip = getStatusChipProps(item);
               return (
                 <TableRow key={item.notice_id} hover>
@@ -477,6 +480,7 @@ export function NoticesPage({ onOpenGuide }) {
             })}
           </TableBody>
         </Table>
+        <SmartPagination pagination={pagination} />
       </TableContainer>
 
       <NoticeDialog

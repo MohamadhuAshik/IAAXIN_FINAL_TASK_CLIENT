@@ -81,9 +81,7 @@ import {
   UpdateTransporterDialog,
   UpdateVehicleDialog,
 } from '../components/documents/DocumentActionsDialogs.jsx';
-
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const fmt = (n) => `₹ ${INR.format(Number(n) || 0)}`;
+import { formatInr as fmt } from '../utils/currency.js';
 
 const DOC_TYPE_LABELS = Object.fromEntries(DOC_TYPE_OPTIONS.map((o) => [o.value, o.label]));
 

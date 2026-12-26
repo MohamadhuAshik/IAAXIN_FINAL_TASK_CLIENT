@@ -23,16 +23,17 @@ import {
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
 import PlayArrowOutlinedIcon from '@mui/icons-material/PlayArrowOutlined';
 import ThumbDownAltOutlinedIcon from '@mui/icons-material/ThumbDownAltOutlined';
 import ThumbUpAltOutlinedIcon from '@mui/icons-material/ThumbUpAltOutlined';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { useApproveMonthEnd, useMonthEndRuns, useRejectMonthEnd } from '../hooks/useMonthEnd.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
+import { SmartPagination } from '../components/ui/SmartPagination.jsx';
+import { usePagination } from '../hooks/usePagination.js';
 import { formatPeriodShort } from '../components/calendar/calendarUtils.js';
-
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const fmt = (n) => `₹ ${INR.format(Number(n) || 0)}`;
+import { formatInr as fmt } from '../utils/currency.js';
 
 const STATUS_FILTERS = ['', 'Pending', 'OtpRequired', 'EvcRequired', 'Completed', 'Rejected'];
 
@@ -47,7 +48,7 @@ function chipProps(status) {
 export function ApprovalsPage({ onOpenWizard }) {
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [decisionModal, setDecisionModal] = useState(null); // { mode: 'approve'|'reject', row }
+  const [decisionModal, setDecisionModal] = useState(null);
   const [approver, setApprover] = useState('Finance Approver');
   const [comment, setComment] = useState('');
   const [feedback, setFeedback] = useState(null);
@@ -66,6 +67,8 @@ export function ApprovalsPage({ onOpenWizard }) {
       r.period.includes(q)
     );
   });
+
+  const pagination = usePagination(rows);
 
   const handleConfirmDecision = async () => {
     if (!decisionModal) return;
@@ -88,86 +91,102 @@ export function ApprovalsPage({ onOpenWizard }) {
 
   return (
     <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2} sx={{ mb: 2.5 }}>
-        <Box>
-          <Stack direction="row" alignItems="center" gap={1.25}>
-            <FactCheckOutlinedIcon sx={{ color: 'primary.main', fontSize: 28 }} />
-            <Typography variant="h4">Month-End Approvals Queue</Typography>
-          </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
-            Review pending month-end close workflows, check exceptions and net payable GST, and approve or inspect filing ARNs.
-          </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 2,
+          width: '100%',
+          mb: 2.5,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <FactCheckOutlinedIcon sx={{ color: 'primary.main', fontSize: 26 }} />
+          <Typography variant="h4">Month-End Approvals Queue</Typography>
         </Box>
-        <Button variant="contained" startIcon={<PlayArrowOutlinedIcon />} onClick={() => onOpenWizard?.(null)}>
+
+        <Button
+          size="small"
+          variant="contained"
+          startIcon={<PlayArrowOutlinedIcon />}
+          onClick={() => onOpenWizard?.(null)}
+          sx={{ ml: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }}
+        >
           Open Month-End Wizard
         </Button>
-      </Stack>
+      </Box>
 
       {feedback && (
         <Box sx={{ mb: 2 }}>
-          <AlertBanner severity={feedback.type === 'error' ? 'error' : feedback.type === 'info' ? 'info' : 'success'}>
-            {feedback.message}
-          </AlertBanner>
+          <AlertBanner type={feedback.type} message={feedback.message} onDismiss={() => setFeedback(null)} />
         </Box>
       )}
 
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
         <Grid size={{ xs: 6, md: 3 }}>
           <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFFBEB', borderColor: 'transparent' }}>
-            <Stack direction="row" alignItems="center" gap={1}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <WarningAmberRoundedIcon sx={{ color: '#B45309' }} fontSize="small" />
               <Typography variant="caption" fontWeight={700} color="text.secondary">
                 Pending Approval
               </Typography>
-            </Stack>
-            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5 }}>
+            </Box>
+            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
               {summary.pending_approval}
             </Typography>
           </Paper>
         </Grid>
+
         <Grid size={{ xs: 6, md: 3 }}>
           <Paper variant="outlined" sx={{ p: 2, bgcolor: '#F5F3FF', borderColor: 'transparent' }}>
-            <Typography variant="caption" fontWeight={700} color="text.secondary">
-              OTP / EVC Needed
-            </Typography>
-            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <KeyOutlinedIcon sx={{ color: '#6D28D9' }} fontSize="small" />
+              <Typography variant="caption" fontWeight={700} color="text.secondary">
+                OTP / EVC Needed
+              </Typography>
+            </Box>
+            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
               {summary.action_required}
             </Typography>
           </Paper>
         </Grid>
+
         <Grid size={{ xs: 6, md: 3 }}>
           <Paper variant="outlined" sx={{ p: 2, bgcolor: '#F0FDF4', borderColor: 'transparent' }}>
-            <Stack direction="row" alignItems="center" gap={1}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <CheckCircleOutlinedIcon sx={{ color: '#15803D' }} fontSize="small" />
               <Typography variant="caption" fontWeight={700} color="text.secondary">
                 Completed
               </Typography>
-            </Stack>
-            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5 }}>
+            </Box>
+            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
               {summary.completed}
             </Typography>
           </Paper>
         </Grid>
+
         <Grid size={{ xs: 6, md: 3 }}>
           <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFF1F2', borderColor: 'transparent' }}>
-            <Stack direction="row" alignItems="center" gap={1}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <ErrorOutlineOutlinedIcon sx={{ color: '#BE123C' }} fontSize="small" />
               <Typography variant="caption" fontWeight={700} color="text.secondary">
                 Rejected
               </Typography>
-            </Stack>
-            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.5 }}>
+            </Box>
+            <Typography variant="h4" fontWeight={700} sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
               {summary.rejected}
             </Typography>
           </Paper>
         </Grid>
       </Grid>
 
-      <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, alignItems: { sm: 'center' } }}>
           <TextField
             size="small"
-            label="Search GSTIN, branch, period..."
+            label="Search GSTIN, branch, period"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             sx={{ flex: 1 }}
@@ -178,7 +197,7 @@ export function ApprovalsPage({ onOpenWizard }) {
             label="Workflow Status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            sx={{ minWidth: 200 }}
+            sx={{ minWidth: 210 }}
           >
             <MenuItem value="">All Statuses</MenuItem>
             {STATUS_FILTERS.filter(Boolean).map((st) => (
@@ -187,10 +206,10 @@ export function ApprovalsPage({ onOpenWizard }) {
               </MenuItem>
             ))}
           </TextField>
-        </Stack>
+        </Box>
       </Paper>
 
-      <Paper variant="outlined">
+      <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -211,30 +230,30 @@ export function ApprovalsPage({ onOpenWizard }) {
             <TableBody>
               {!rows.length && (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                  <TableCell colSpan={7} align="center" sx={{ py: 5 }}>
                     <Typography variant="body2" color="text.secondary">
                       No month-end close runs match the selected filter.
                     </Typography>
                   </TableCell>
                 </TableRow>
               )}
-              {rows.map((row) => {
+              {pagination.pagedItems.map((row) => {
                 const chip = chipProps(row.status);
                 return (
                   <TableRow key={`${row.gstin}-${row.period}`} hover>
                     <TableCell>
-                      <Typography variant="body2" fontWeight={700}>
+                      <Typography component="div" variant="body2" fontWeight={700} sx={{ fontFamily: 'monospace' }}>
                         {row.gstin}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography component="div" variant="caption" color="text.secondary">
                         {row.branch_name || row.state || '—'}
                       </Typography>
                     </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" fontWeight={600}>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <Typography component="div" variant="body2" fontWeight={600}>
                         {formatPeriodShort(row.period)}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography component="div" variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                         {row.period}
                       </Typography>
                     </TableCell>
@@ -249,24 +268,29 @@ export function ApprovalsPage({ onOpenWizard }) {
                         variant="outlined"
                       />
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                       <Typography variant="body2" fontWeight={700}>
                         {fmt(row.liability_summary?.net_tax_payable)}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       {row.status === 'Completed' ? (
-                        <Typography variant="caption" display="block">
-                          R1: {row.gstr1_ack_num} | 3B: {row.gstr3b_ack_num}
-                        </Typography>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                          <Typography component="div" variant="caption" sx={{ fontFamily: 'monospace' }}>
+                            GSTR-1: {row.gstr1_ack_num}
+                          </Typography>
+                          <Typography component="div" variant="caption" sx={{ fontFamily: 'monospace' }}>
+                            GSTR-3B: {row.gstr3b_ack_num}
+                          </Typography>
+                        </Box>
                       ) : (
                         <Typography variant="caption" color="text.secondary">
-                          {row.approver ? `${row.approver}` : `Requested by ${row.requested_by || 'User'}`}
+                          {row.approver ? row.approver : `Requested by ${row.requested_by || 'User'}`}
                         </Typography>
                       )}
                     </TableCell>
                     <TableCell align="right">
-                      <Stack direction="row" justifyContent="flex-end" gap={1}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1 }}>
                         {row.status === 'Pending' && (
                           <>
                             <Button
@@ -296,7 +320,7 @@ export function ApprovalsPage({ onOpenWizard }) {
                         >
                           Open Wizard
                         </Button>
-                      </Stack>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 );
@@ -304,6 +328,7 @@ export function ApprovalsPage({ onOpenWizard }) {
             </TableBody>
           </Table>
         </TableContainer>
+        <SmartPagination pagination={pagination} />
       </Paper>
 
       <Dialog open={Boolean(decisionModal)} onClose={() => setDecisionModal(null)} maxWidth="xs" fullWidth>
@@ -314,8 +339,15 @@ export function ApprovalsPage({ onOpenWizard }) {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             GSTIN: <strong>{decisionModal?.row?.gstin}</strong> ({formatPeriodShort(decisionModal?.row?.period || '')})
           </Typography>
-          <Stack gap={2}>
-            <TextField size="small" label="Approver Name" value={approver} onChange={(e) => setApprover(e.target.value)} fullWidth />
+          <Stack spacing={2} sx={{ pt: 0.5 }}>
+            <TextField
+              size="small"
+              label="Approver Name"
+              value={approver}
+              onChange={(e) => setApprover(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              fullWidth
+            />
             <TextField
               size="small"
               label="Comment / Notes"
@@ -323,11 +355,12 @@ export function ApprovalsPage({ onOpenWizard }) {
               onChange={(e) => setComment(e.target.value)}
               multiline
               rows={2}
+              slotProps={{ inputLabel: { shrink: true } }}
               fullWidth
             />
           </Stack>
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setDecisionModal(null)}>Cancel</Button>
           <Button
             variant="contained"

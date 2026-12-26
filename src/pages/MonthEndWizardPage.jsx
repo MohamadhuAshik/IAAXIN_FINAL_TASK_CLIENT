@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
+  Alert,
   Box,
   Button,
   Chip,
-  Divider,
   FormControlLabel,
   Grid,
   MenuItem,
@@ -18,8 +18,10 @@ import {
 } from '@mui/material';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
 import PlayArrowOutlinedIcon from '@mui/icons-material/PlayArrowOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
 import ThumbDownAltOutlinedIcon from '@mui/icons-material/ThumbDownAltOutlined';
@@ -37,10 +39,24 @@ import {
   useSubmitMonthEndOtp,
 } from '../hooks/useMonthEnd.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
-import { formatPeriodShort, getInitialMonth, syncPeriodsForMonth } from '../components/calendar/calendarUtils.js';
+import { formatPeriodShort } from '../components/calendar/calendarUtils.js';
+import { formatInr as fmt } from '../utils/currency.js';
 
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const fmt = (n) => `₹ ${INR.format(Number(n) || 0)}`;
+function currentMonthInput() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function monthInputToPeriod(val) {
+  if (!val || !/^\d{4}-\d{2}$/.test(val)) return '';
+  const [y, m] = val.split('-');
+  return `${m}${y}`;
+}
+
+function periodToMonthInput(period) {
+  if (!period || !/^\d{6}$/.test(period)) return '';
+  return `${period.slice(2)}-${period.slice(0, 2)}`;
+}
 
 function statusBadgeStyle(status) {
   if (status === 'Completed') return { bgcolor: '#DCFCE7', color: '#15803D', label: 'Completed' };
@@ -59,12 +75,20 @@ function resolveActiveStep(run) {
   return idx >= 0 ? idx : 0;
 }
 
+function portal2bBadge(status) {
+  if (status === 'downloaded') return { label: 'Portal', color: '#15803D', bgcolor: '#DCFCE7' };
+  if (status === 'skipped_otp_pending') return { label: 'OTP Pending', color: '#B45309', bgcolor: '#FEF3C7' };
+  return { label: 'DB Cache', color: '#475569', bgcolor: '#E2E8F0' };
+}
+
 export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenRegistry }) {
   const gstinsQuery = useGstins();
   const gstins = Array.isArray(gstinsQuery.data) ? gstinsQuery.data : [];
 
   const [selectedGstin, setSelectedGstin] = useState(initialTarget?.gstin || '');
-  const [month, setMonth] = useState(getInitialMonth());
+  const [month, setMonth] = useState(
+    () => (initialTarget?.period ? periodToMonthInput(initialTarget.period) : '') || currentMonthInput(),
+  );
   const [explicitPeriod, setExplicitPeriod] = useState(initialTarget?.period || '');
 
   const [simulatePortal, setSimulatePortal] = useState(true);
@@ -80,7 +104,8 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
   const [feedback, setFeedback] = useState(null);
 
   const activeGstin = selectedGstin || gstins[0]?.gstin || '';
-  const activePeriod = explicitPeriod || syncPeriodsForMonth(month)[0] || '';
+  const activePeriod = explicitPeriod || monthInputToPeriod(month) || '';
+  const calendarMonthValue = periodToMonthInput(activePeriod) || month;
 
   const runQuery = useMonthEndRun(activeGstin, activePeriod);
   const run = runQuery.data || null;
@@ -100,6 +125,10 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
       setFeedback({ type: 'error', message: 'Register at least one active GSTIN first.' });
       return;
     }
+    if (!/^\d{6}$/.test(activePeriod)) {
+      setFeedback({ type: 'error', message: 'Tax Period must be 6 digits in MMYYYY format (e.g., 122026).' });
+      return;
+    }
     try {
       const res = await startMut.mutateAsync({
         gstin: activeGstin,
@@ -112,7 +141,7 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
       });
       setFeedback({
         type: 'success',
-        message: `Month-end close prepared (${res.status}). Review summaries and approve below.`,
+        message: `Month-end close prepared (${res.status}). Review the summaries and approve below.`,
       });
     } catch (err) {
       setFeedback({ type: 'error', message: err.displayMessage || 'Failed to start month-end close.' });
@@ -127,7 +156,7 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
         type: 'success',
         message:
           res.status === 'Completed'
-            ? 'Approved and filed! Calendar marked Filed.'
+            ? 'Approved and filed! Compliance Calendar marked Filed.'
             : `Approved. Next checkpoint: ${res.status}.`,
       });
     } catch (err) {
@@ -177,62 +206,85 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
 
   const badge = statusBadgeStyle(run?.status);
   const activeStep = resolveActiveStep(run);
+  const recon2bBadge = portal2bBadge(run?.recon_summary?.portal_2b_status);
+  const g1Vs3bStatus = run?.gstr1_vs_3b_summary?.status || 'No Data';
+  const netPayable = Number(run?.liability_summary?.net_tax_payable || 0);
 
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ sm: 'flex-start' }}
-        gap={2}
-        sx={{ mb: 2.5 }}
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 2,
+          width: '100%',
+          mb: 2.5,
+        }}
       >
-        <Box>
-          <Stack direction="row" alignItems="center" gap={1.25} flexWrap="wrap">
-            <RocketLaunchOutlinedIcon sx={{ color: 'primary.main', fontSize: 28 }} />
-            <Typography variant="h4">Month-End Close Wizard</Typography>
-            <Chip label={badge.label} size="small" sx={{ bgcolor: badge.bgcolor, color: badge.color, fontWeight: 700 }} />
-          </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
-            End-to-end GST close: Books Check, GSTR-2B Reconciliation, Draft Preparation, Approval, OTP/EVC Filing, and Calendar Close.
-          </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+          <RocketLaunchOutlinedIcon sx={{ color: 'primary.main', fontSize: 26 }} />
+          <Typography variant="h4">Month-End Close</Typography>
+          <Chip
+            label={badge.label}
+            size="small"
+            sx={{ bgcolor: badge.bgcolor, color: badge.color, fontWeight: 700 }}
+          />
+          {activePeriod.length === 6 && (
+            <Typography variant="body2" color="text.secondary" sx={{ ml: 0.5 }}>
+              · {formatPeriodShort(activePeriod)}
+            </Typography>
+          )}
         </Box>
 
-        <Stack direction="row" gap={1.25}>
-          <Button variant="outlined" onClick={() => onNavigate?.('approvals')}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexShrink: 0 }}>
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={() => onNavigate?.('approvals')}
+            sx={{ whiteSpace: 'nowrap' }}
+          >
             Approvals Queue
           </Button>
           <Button
+            size="small"
             variant="contained"
             startIcon={<PlayArrowOutlinedIcon />}
             disabled={busy || !activeGstin}
             onClick={() => handleStart(Boolean(run && run.status === 'Rejected'))}
+            sx={{ whiteSpace: 'nowrap' }}
           >
-            {run ? (run.status === 'Completed' ? 'Re-run Close (Force)' : 'Prepare / Re-run') : 'Start Month-End Close'}
+            {run ? (run.status === 'Completed' ? 'Re-run Close' : 'Prepare / Re-run') : 'Start Close'}
           </Button>
-        </Stack>
-      </Stack>
+        </Box>
+      </Box>
 
       {feedback && (
         <Box sx={{ mb: 2 }}>
-          <AlertBanner severity={feedback.type === 'error' ? 'error' : feedback.type === 'info' ? 'info' : 'success'}>
-            {feedback.message}
-          </AlertBanner>
+          <AlertBanner type={feedback.type} message={feedback.message} onDismiss={() => setFeedback(null)} />
         </Box>
       )}
 
       {!gstins.length && !gstinsQuery.isLoading && (
-        <AlertBanner severity="warning">
-          No GSTINs registered yet.{' '}
-          <Button size="small" onClick={onOpenRegistry} sx={{ ml: 1 }}>
-            Register GSTIN
-          </Button>
-        </AlertBanner>
+        <Box sx={{ mb: 2 }}>
+          <Alert
+            severity="warning"
+            sx={{ borderRadius: 2.5 }}
+            action={
+              <Button size="small" color="inherit" onClick={onOpenRegistry}>
+                Register GSTIN
+              </Button>
+            }
+          >
+            No GSTINs registered yet. Register at least one active company GSTIN to start month-end close.
+          </Alert>
+        </Box>
       )}
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
         <Grid container spacing={2} alignItems="center">
-          <Grid size={{ xs: 12, md: 4 }}>
+          <Grid size={{ xs: 12, md: 4.5 }}>
             <TextField
               select
               fullWidth
@@ -248,13 +300,13 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
               ))}
             </TextField>
           </Grid>
-          <Grid size={{ xs: 6, md: 2.5 }}>
+          <Grid size={{ xs: 6, md: 2.75 }}>
             <TextField
               type="month"
               fullWidth
               size="small"
-              label="Calendar Month"
-              value={month}
+              label="Return Month"
+              value={calendarMonthValue}
               onChange={(e) => {
                 setExplicitPeriod('');
                 setMonth(e.target.value);
@@ -262,17 +314,22 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
               slotProps={{ inputLabel: { shrink: true } }}
             />
           </Grid>
-          <Grid size={{ xs: 6, md: 2.5 }}>
+          <Grid size={{ xs: 6, md: 2 }}>
             <TextField
               fullWidth
               size="small"
-              label="Tax Period (MMYYYY)"
+              label="Tax Period"
               value={activePeriod}
-              onChange={(e) => setExplicitPeriod(e.target.value)}
-              helperText={activePeriod ? `Filing ${formatPeriodShort(activePeriod)}` : ''}
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setExplicitPeriod(v);
+                const mInput = periodToMonthInput(v);
+                if (mInput) setMonth(mInput);
+              }}
+              placeholder="MMYYYY"
             />
           </Grid>
-          <Grid size={{ xs: 12, md: 3 }}>
+          <Grid size={{ xs: 12, md: 2.75 }}>
             <TextField
               fullWidth
               size="small"
@@ -281,29 +338,73 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
               onChange={(e) => setRequestedBy(e.target.value)}
             />
           </Grid>
-          <Grid size={{ xs: 12 }}>
-            <Stack direction="row" flexWrap="wrap" gap={2} alignItems="center">
-              <FormControlLabel
-                control={<Switch size="small" checked={simulatePortal} onChange={(e) => setSimulatePortal(e.target.checked)} />}
-                label={<Typography variant="body2">Simulate Portal Filing (No Live GSP Key Needed)</Typography>}
-              />
-              <FormControlLabel
-                control={<Switch size="small" checked={requireOtp} onChange={(e) => setRequireOtp(e.target.checked)} />}
-                label={<Typography variant="body2">Require Portal OTP Step</Typography>}
-              />
-              <FormControlLabel
-                control={<Switch size="small" checked={requireEvc} onChange={(e) => setRequireEvc(e.target.checked)} />}
-                label={<Typography variant="body2">Require EVC Sign-off</Typography>}
-              />
-            </Stack>
-          </Grid>
         </Grid>
+
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 3,
+            pt: 1.5,
+            mt: 1.75,
+            borderTop: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <FormControlLabel
+            sx={{ m: 0 }}
+            control={<Switch size="small" checked={simulatePortal} onChange={(e) => setSimulatePortal(e.target.checked)} />}
+            label={
+              <Typography variant="body2" sx={{ ml: 0.75 }}>
+                Simulate Portal Filing (No Live GSP Key)
+              </Typography>
+            }
+          />
+          <FormControlLabel
+            sx={{ m: 0 }}
+            control={<Switch size="small" checked={requireOtp} onChange={(e) => setRequireOtp(e.target.checked)} />}
+            label={
+              <Typography variant="body2" sx={{ ml: 0.75 }}>
+                Require Portal OTP
+              </Typography>
+            }
+          />
+          <FormControlLabel
+            sx={{ m: 0 }}
+            control={<Switch size="small" checked={requireEvc} onChange={(e) => setRequireEvc(e.target.checked)} />}
+            label={
+              <Typography variant="body2" sx={{ ml: 0.75 }}>
+                Require EVC Sign-off
+              </Typography>
+            }
+          />
+        </Box>
       </Paper>
 
-      <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5 }}>
-        <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 2 }}>
-          Workflow Progress {run?.workflow_id ? `— ${run.workflow_id}` : ''}
-        </Typography>
+      <Paper variant="outlined" sx={{ p: 2.25, mb: 2.5 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 1,
+            mb: 2,
+          }}
+        >
+          <Typography variant="subtitle2" fontWeight={700}>
+            Workflow Progress
+          </Typography>
+          {run?.workflow_id && (
+            <Chip
+              size="small"
+              label={run.workflow_id}
+              variant="outlined"
+              sx={{ fontFamily: 'monospace', fontSize: '0.72rem' }}
+            />
+          )}
+        </Box>
         <Stepper activeStep={activeStep} alternativeLabel sx={{ overflowX: 'auto' }}>
           {MONTH_END_STEPS_META.map((s) => (
             <Step key={s.key}>
@@ -321,7 +422,7 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
             No Month-End Close Run Started Yet for {activeGstin || '—'} ({formatPeriodShort(activePeriod)})
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, mb: 2 }}>
-            Click &ldquo;Start Month-End Close&rdquo; to execute Books Check, 2B Purchase Reconciliation, GSTR-1 &amp; GSTR-3B drafts, and Tax Liability preview.
+            Click &ldquo;Start Close&rdquo; to execute Books Check, 2B Purchase Reconciliation, GSTR-1 &amp; GSTR-3B drafts, and Tax Liability preview.
           </Typography>
           <Button
             variant="contained"
@@ -329,7 +430,7 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
             disabled={busy || !activeGstin}
             onClick={() => handleStart(false)}
           >
-            Start Month-End Close
+            Start Close
           </Button>
         </Paper>
       )}
@@ -339,8 +440,8 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
           <Grid container spacing={2} sx={{ mb: 2.5 }}>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                  <Typography variant="caption" fontWeight={700} color="text.secondary">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: '0.03em' }}>
                     1. BOOKS CHECK
                   </Typography>
                   {run.books_check_summary?.in_sync ? (
@@ -348,11 +449,16 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
                   ) : (
                     <WarningAmberRoundedIcon fontSize="small" color="warning" />
                   )}
-                </Stack>
+                </Box>
                 <Typography variant="h6" fontWeight={700}>
-                  {run.books_check_summary?.in_sync ? 'In Sync' : 'Variance Detected'}
+                  {run.books_check_summary?.in_sync ? 'In Sync' : 'Variance Found'}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                <Typography
+                  component="div"
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}
+                >
                   Taxable total: {fmt(run.books_check_summary?.books_totals?.taxable_value || 0)}
                 </Typography>
               </Paper>
@@ -360,49 +466,87 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
 
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
-                <Typography variant="caption" fontWeight={700} color="text.secondary">
-                  2. GSTR-2B RECON
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: '0.03em' }}>
+                    2. GSTR-2B RECON
+                  </Typography>
+                  <Chip
+                    label={recon2bBadge.label}
+                    size="small"
+                    sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700, bgcolor: recon2bBadge.bgcolor, color: recon2bBadge.color }}
+                  />
+                </Box>
+                <Typography variant="h6" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {run.recon_summary?.total_rows
+                    ? `${run.recon_summary?.matched ?? 0} / ${run.recon_summary.total_rows} Matched`
+                    : 'No 2B Data'}
                 </Typography>
-                <Typography variant="h6" fontWeight={700} sx={{ mt: 0.75 }}>
-                  {run.recon_summary?.matched ?? 0} / {run.recon_summary?.total_rows ?? 0} Matched
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
-                  Only Books: {run.recon_summary?.only_in_books ?? 0} | Only 2B: {run.recon_summary?.only_in_2b ?? 0} | At Risk: {fmt(run.recon_summary?.itc_at_risk || 0)}
+                <Typography
+                  component="div"
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}
+                >
+                  Books: {run.recon_summary?.only_in_books ?? 0} · 2B: {run.recon_summary?.only_in_2b ?? 0} · Risk: {fmt(run.recon_summary?.itc_at_risk || 0)}
                 </Typography>
               </Paper>
             </Grid>
 
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                  <Typography variant="caption" fontWeight={700} color="text.secondary">
-                    3. GSTR-1 VS GSTR-3B
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: '0.03em' }}>
+                    3. GSTR-1 VS 3B
                   </Typography>
-                  {run.gstr1_vs_3b_summary?.status === 'Matched' ? (
+                  {g1Vs3bStatus === 'Matched' ? (
                     <CheckCircleOutlinedIcon fontSize="small" color="success" />
+                  ) : g1Vs3bStatus === 'No Data' ? (
+                    <InfoOutlinedIcon fontSize="small" color="action" />
                   ) : (
                     <ErrorOutlineOutlinedIcon fontSize="small" color="error" />
                   )}
-                </Stack>
+                </Box>
                 <Typography variant="h6" fontWeight={700}>
-                  {run.gstr1_vs_3b_summary?.status || '—'}
+                  {g1Vs3bStatus}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
-                  GSTR-1 Tax: {fmt(run.gstr1_vs_3b_summary?.gstr1_total_tax)} | 3B: {fmt(run.gstr1_vs_3b_summary?.gstr3b_total_tax)}
+                <Typography
+                  component="div"
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}
+                >
+                  GSTR-1: {fmt(run.gstr1_vs_3b_summary?.gstr1_total_tax)} · 3B: {fmt(run.gstr1_vs_3b_summary?.gstr3b_total_tax)}
                 </Typography>
               </Paper>
             </Grid>
 
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <Paper variant="outlined" sx={{ p: 2, height: '100%', bgcolor: '#F8FAFC' }}>
-                <Typography variant="caption" fontWeight={700} color="text.secondary">
-                  4. NET TAX PAYABLE
+              <Paper variant="outlined" sx={{ p: 2, height: '100%', bgcolor: '#EFF6FF', borderColor: 'transparent' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: '0.03em' }}>
+                    4. NET TAX PAYABLE
+                  </Typography>
+                  {netPayable > 0 && (
+                    <Button
+                      size="small"
+                      startIcon={<ReceiptLongOutlinedIcon sx={{ fontSize: 14 }} />}
+                      onClick={() => onNavigate?.('challans')}
+                      sx={{ minHeight: 0, py: 0.25, px: 1, fontSize: '0.72rem' }}
+                    >
+                      Challan
+                    </Button>
+                  )}
+                </Box>
+                <Typography variant="h6" fontWeight={700} color="primary.main" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {fmt(netPayable)}
                 </Typography>
-                <Typography variant="h6" fontWeight={700} color="primary.main" sx={{ mt: 0.75 }}>
-                  {fmt(run.liability_summary?.net_tax_payable)}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
-                  Output: {fmt(run.liability_summary?.outward?.total_tax)} | ITC: {fmt(run.liability_summary?.itc_available?.total_tax)} | RCM: {fmt(run.liability_summary?.rcm?.total_tax)}
+                <Typography
+                  component="div"
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}
+                >
+                  Out: {fmt(run.liability_summary?.outward?.total_tax)} · ITC: {fmt(run.liability_summary?.itc_available?.total_tax)} · RCM: {fmt(run.liability_summary?.rcm?.total_tax)}
                 </Typography>
               </Paper>
             </Grid>
@@ -413,12 +557,12 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
               <Typography variant="subtitle2" fontWeight={700} color="#92400E" sx={{ mb: 1 }}>
                 Exceptions &amp; Warnings ({run.exceptions.length})
               </Typography>
-              <Stack gap={0.75}>
+              <Stack spacing={1}>
                 {run.exceptions.map((ex, i) => (
-                  <Stack key={`${ex.code}-${i}`} direction="row" alignItems="center" gap={1}>
+                  <Box key={`${ex.code}-${i}`} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
                     <Chip label={ex.code} size="small" color={ex.severity === 'critical' ? 'error' : 'warning'} variant="outlined" />
                     <Typography variant="body2">{ex.message}</Typography>
-                  </Stack>
+                  </Box>
                 ))}
               </Stack>
             </Paper>
@@ -426,11 +570,11 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
 
           {run.status === 'Pending' && (
             <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5, borderColor: 'primary.main' }}>
-              <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
+              <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 0.5 }}>
                 Checkpoint: Finance Review &amp; Approval Required
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Verify Books Check, 2B ITC match, GSTR-1 vs GSTR-3B consistency, and Net Payable Tax before signalling approval to file returns.
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                Verify Books Check, 2B ITC match, GSTR-1 vs GSTR-3B consistency, and Net Payable Tax before approving filing.
               </Typography>
               <Grid container spacing={2} alignItems="center">
                 <Grid size={{ xs: 12, sm: 4 }}>
@@ -440,6 +584,7 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
                     label="Approver Name"
                     value={approver}
                     onChange={(e) => setApprover(e.target.value)}
+                    slotProps={{ inputLabel: { shrink: true } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 8 }}>
@@ -450,10 +595,11 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
                     placeholder="e.g., Reviewed all sales & ITC claims; approved for filing."
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
+                    slotProps={{ inputLabel: { shrink: true } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
-                  <Stack direction="row" gap={1.5}>
+                  <Box sx={{ display: 'flex', gap: 1.5, pt: 0.5 }}>
                     <Button
                       variant="contained"
                       color="success"
@@ -472,7 +618,7 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
                     >
                       Reject
                     </Button>
-                  </Stack>
+                  </Box>
                 </Grid>
               </Grid>
             </Paper>
@@ -480,48 +626,50 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
 
           {run.status === 'OtpRequired' && (
             <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5, borderColor: '#2563EB' }}>
-              <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
-                <KeyOutlinedIcon color="primary" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                <KeyOutlinedIcon color="primary" fontSize="small" />
                 <Typography variant="subtitle1" fontWeight={700}>
                   Checkpoint: GST Portal OTP Verification
                 </Typography>
-              </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              </Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
                 Enter the GST portal session OTP to unlock GSTR-1 upload &amp; GSTR-3B submission.
               </Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
                 <TextField
                   size="small"
                   label="Portal OTP"
                   placeholder="e.g., 123456"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
+                  slotProps={{ inputLabel: { shrink: true } }}
                 />
                 <Button variant="contained" disabled={busy || !otp.trim()} onClick={handleOtp}>
                   Verify OTP &amp; Continue
                 </Button>
-              </Stack>
+              </Box>
             </Paper>
           )}
 
           {run.status === 'EvcRequired' && (
             <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5, borderColor: '#7C3AED' }}>
-              <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
-                <VerifiedUserOutlinedIcon sx={{ color: '#7C3AED' }} />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                <VerifiedUserOutlinedIcon sx={{ color: '#7C3AED' }} fontSize="small" />
                 <Typography variant="subtitle1" fontWeight={700}>
                   Checkpoint: EVC Signature &amp; Final Return Filing
                 </Typography>
-              </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              </Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
                 Provide authorised signatory PAN (optional, defaults to company PAN) and EVC OTP to electronically file both GSTR-1 and GSTR-3B.
               </Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', pt: 0.5 }}>
                 <TextField
                   size="small"
                   label="Signatory PAN (optional)"
                   placeholder={activeGstin ? activeGstin.slice(2, 12) : 'AAACI1195H'}
                   value={pan}
                   onChange={(e) => setPan(e.target.value.toUpperCase())}
+                  slotProps={{ inputLabel: { shrink: true } }}
                 />
                 <TextField
                   size="small"
@@ -529,37 +677,59 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
                   placeholder="e.g., 654321"
                   value={evc}
                   onChange={(e) => setEvc(e.target.value)}
+                  slotProps={{ inputLabel: { shrink: true } }}
                 />
                 <Button variant="contained" color="secondary" disabled={busy || !evc.trim()} onClick={handleEvc}>
                   Sign with EVC &amp; File Returns
                 </Button>
-              </Stack>
+              </Box>
             </Paper>
           )}
 
           {run.status === 'Completed' && (
             <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5, borderColor: '#16A34A', bgcolor: '#F0FDF4' }}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
-                <Box>
-                  <Typography variant="subtitle1" fontWeight={700} color="#166534">
-                    Month-End Close Completed &amp; Compliance Calendar Updated
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    GSTR-1 ARN: <strong>{run.gstr1_ack_num}</strong> &nbsp;|&nbsp; GSTR-3B ARN: <strong>{run.gstr3b_ack_num}</strong>
-                  </Typography>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: { xs: 'column', md: 'row' },
+                  justifyContent: 'space-between',
+                  alignItems: { md: 'center' },
+                  gap: 2,
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                    <CheckCircleOutlinedIcon color="success" fontSize="small" />
+                    <Typography variant="subtitle1" fontWeight={700} color="#166534">
+                      Month-End Close Completed &amp; Compliance Calendar Updated
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                    <Chip
+                      size="small"
+                      label={`GSTR-1 ARN: ${run.gstr1_ack_num}`}
+                      sx={{ bgcolor: '#FFFFFF', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 600 }}
+                    />
+                    <Chip
+                      size="small"
+                      label={`GSTR-3B ARN: ${run.gstr3b_ack_num}`}
+                      sx={{ bgcolor: '#FFFFFF', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 600 }}
+                    />
+                  </Box>
                 </Box>
-                <Stack direction="row" gap={1.25}>
+
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, flexShrink: 0 }}>
                   <Button size="small" variant="outlined" onClick={() => onNavigate?.('compliance-calendar')}>
-                    View Compliance Calendar
+                    Calendar
                   </Button>
                   <Button size="small" variant="contained" color="success" onClick={() => onNavigate?.('return-history')}>
-                    View Return History
+                    Return History
                   </Button>
                   <Button size="small" variant="outlined" startIcon={<SyncOutlinedIcon />} disabled={busy} onClick={() => handleStart(true)}>
                     Force Re-run
                   </Button>
-                </Stack>
-              </Stack>
+                </Box>
+              </Box>
             </Paper>
           )}
 
@@ -568,7 +738,7 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
               <Typography variant="subtitle1" fontWeight={700} color="#9F1239">
                 Run Rejected by {run.approver || 'Approver'}
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
                 Reason: {run.decision_comment || '—'}
               </Typography>
               <Button variant="contained" startIcon={<PlayArrowOutlinedIcon />} disabled={busy} onClick={() => handleStart(true)}>
@@ -577,20 +747,28 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
             </Paper>
           )}
 
-          <Paper variant="outlined" sx={{ p: 2.5 }}>
+          {/* <Paper variant="outlined" sx={{ p: 2.5 }}>
             <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
               Workflow Execution Audit Trail
             </Typography>
-            <Divider sx={{ mb: 1.5 }} />
-            <Stack gap={1}>
+            <Divider sx={{ mb: 1.25 }} />
+            <Stack spacing={1}>
               {(run.history || []).map((ev, idx) => (
-                <Stack
+                <Box
                   key={`${ev.action}-${idx}`}
-                  direction={{ xs: 'column', sm: 'row' }}
-                  justifyContent="space-between"
-                  sx={{ py: 0.5, borderBottom: '1px dashed #E2E8F0' }}
+                  sx={{
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    justifyContent: 'space-between',
+                    alignItems: { sm: 'center' },
+                    gap: 1,
+                    py: 0.75,
+                    borderBottom: '1px dashed',
+                    borderColor: 'divider',
+                    '&:last-child': { borderBottom: 'none', pb: 0 },
+                  }}
                 >
-                  <Stack direction="row" alignItems="center" gap={1}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                     <Chip label={ev.action} size="small" variant="outlined" />
                     <Typography variant="body2" fontWeight={600}>
                       {ev.note}
@@ -600,14 +778,14 @@ export function MonthEndWizardPage({ initialTarget = null, onNavigate, onOpenReg
                         by {ev.actor}
                       </Typography>
                     )}
-                  </Stack>
-                  <Typography variant="caption" color="text.secondary">
+                  </Box>
+                  <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                     {ev.at ? new Date(ev.at).toLocaleString() : ''}
                   </Typography>
-                </Stack>
+                </Box>
               ))}
             </Stack>
-          </Paper>
+          </Paper> */}
         </>
       )}
     </Box>

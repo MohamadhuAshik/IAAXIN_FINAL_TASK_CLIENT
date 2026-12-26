@@ -38,6 +38,8 @@ import {
   useReturnHistoryDetail,
 } from '../hooks/useReturnHistory.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
+import { SmartPagination } from '../components/ui/SmartPagination.jsx';
+import { usePagination } from '../hooks/usePagination.js';
 import { formatPeriodShort, getInitialMonth } from '../components/calendar/calendarUtils.js';
 
 function KpiCard({ label, value, bg, iconBg, icon }) {
@@ -46,6 +48,7 @@ function KpiCard({ label, value, bg, iconBg, icon }) {
       variant="outlined"
       sx={{
         p: 2,
+        height: '100%',
         bgcolor: bg,
         borderColor: 'transparent',
         display: 'flex',
@@ -68,10 +71,10 @@ function KpiCard({ label, value, bg, iconBg, icon }) {
         {icon}
       </Box>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="caption" color="text.secondary" fontWeight={600} noWrap>
+        <Typography component="div" variant="caption" color="text.secondary" fontWeight={600} noWrap>
           {label}
         </Typography>
-        <Typography sx={{ fontSize: '1.3rem', fontWeight: 700, lineHeight: 1.2, color: 'text.primary' }}>
+        <Typography component="div" sx={{ fontSize: '1.3rem', fontWeight: 700, lineHeight: 1.2, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
           {value}
         </Typography>
       </Box>
@@ -132,12 +135,12 @@ function ReturnDetailDialog({ target, onClose }) {
         {error && <AlertBanner type="error" title="Could not load return" message={error.message} code={error.code} />}
         {data && (
           <Stack spacing={1.5}>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               <Chip size="small" label={`Status: ${data.status}`} color="primary" variant="outlined" />
               {data.ack_num && <Chip size="small" label={`ARN: ${data.ack_num}`} color="success" />}
               {data.filed_at && <Chip size="small" label={`Filed: ${new Date(data.filed_at).toLocaleString()}`} />}
               {data.generated_at && <Chip size="small" label={`Generated: ${new Date(data.generated_at).toLocaleString()}`} />}
-            </Stack>
+            </Box>
             <Box
               component="pre"
               sx={{
@@ -190,6 +193,7 @@ function GenerateDraftDialog({ open, gstins, saving, onClose, onGenerate }) {
             label="Return Type"
             value={returnType}
             onChange={(e) => setReturnType(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }}
           >
             <MenuItem value="GSTR1">GSTR-1 (Outward Supplies)</MenuItem>
             <MenuItem value="GSTR3B">GSTR-3B (Monthly Summary)</MenuItem>
@@ -202,6 +206,7 @@ function GenerateDraftDialog({ open, gstins, saving, onClose, onGenerate }) {
               label="Company GSTIN"
               value={selectedGstin}
               onChange={(e) => setGstin(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
             >
               {gstins.map((g) => (
                 <MenuItem key={g.gstin} value={g.gstin}>
@@ -216,15 +221,17 @@ function GenerateDraftDialog({ open, gstins, saving, onClose, onGenerate }) {
               placeholder="33AAACI1195H1ZT"
               value={gstin}
               onChange={(e) => setGstin(e.target.value.toUpperCase())}
+              slotProps={{ inputLabel: { shrink: true } }}
             />
           )}
 
           <TextField
             fullWidth
             label="Period (MMYYYY)"
-            placeholder="112026"
+            placeholder="122026"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }}
           />
         </Stack>
       </DialogContent>
@@ -273,6 +280,8 @@ export function ReturnHistoryPage() {
     );
   }, [data, search]);
 
+  const pagination = usePagination(items);
+
   const handleDownloadExcel = async (item, format) => {
     setExportError(null);
     try {
@@ -302,44 +311,57 @@ export function ReturnHistoryPage() {
   const activeError = loadError || generateMutation.error || exportError;
 
   return (
-    <Stack spacing={2.5}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
-        <Box>
+    <Box>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 2,
+          width: '100%',
+          mb: 2.5,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <HistoryOutlinedIcon sx={{ color: 'primary.main', fontSize: 26 }} />
           <Typography variant="h4">Filed Returns History</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-            Browse historical GSTR-1, GSTR-3B, GSTR-2A/2B records, inspect stored JSON payloads, and download portal Excel files.
-          </Typography>
         </Box>
 
         <Button
+          size="small"
           variant="contained"
           startIcon={<AddIcon />}
           onClick={() => setDraftOpen(true)}
+          sx={{ ml: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }}
         >
           Generate Return Draft
         </Button>
       </Box>
 
       {activeError && (
-        <AlertBanner
-          type="error"
-          title={activeError.title || 'Request Failed'}
-          message={activeError.message}
-          code={activeError.code}
-          onDismiss={() => setExportError(null)}
-        />
+        <Box sx={{ mb: 2 }}>
+          <AlertBanner
+            type="error"
+            title={activeError.title || 'Request Failed'}
+            message={activeError.message}
+            code={activeError.code}
+            onDismiss={() => setExportError(null)}
+          />
+        </Box>
       )}
       {feedback && (
-        <AlertBanner
-          type={feedback.type}
-          title={feedback.title}
-          message={feedback.message}
-          onDismiss={() => setFeedback(null)}
-        />
+        <Box sx={{ mb: 2 }}>
+          <AlertBanner
+            type={feedback.type}
+            title={feedback.title}
+            message={feedback.message}
+            onDismiss={() => setFeedback(null)}
+          />
+        </Box>
       )}
 
-      {/* KPI Cards */}
-      <Grid container spacing={2}>
+      <Grid container spacing={2} sx={{ mb: 2.5 }}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="Total Return Logs"
@@ -378,13 +400,14 @@ export function ReturnHistoryPage() {
         </Grid>
       </Grid>
 
-      {/* Filters */}
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <Grid container spacing={1.5}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
+        <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <TextField
               fullWidth
-              placeholder="Search ARN, period, FY..."
+              size="small"
+              label="Search"
+              placeholder="ARN, period, FY..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -393,6 +416,7 @@ export function ReturnHistoryPage() {
             <TextField
               select
               fullWidth
+              size="small"
               label="GSTIN"
               value={gstinFilter}
               onChange={(e) => setGstinFilter(e.target.value)}
@@ -409,6 +433,7 @@ export function ReturnHistoryPage() {
             <TextField
               select
               fullWidth
+              size="small"
               label="Return Type"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
@@ -425,6 +450,7 @@ export function ReturnHistoryPage() {
             <TextField
               select
               fullWidth
+              size="small"
               label="Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -440,8 +466,7 @@ export function ReturnHistoryPage() {
         </Grid>
       </Paper>
 
-      {/* Table */}
-      <TableContainer component={Paper} variant="outlined">
+      <TableContainer component={Paper} variant="outlined" sx={{ overflow: 'hidden' }}>
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: '#F8FAFC' }}>
@@ -449,8 +474,8 @@ export function ReturnHistoryPage() {
               <TableCell sx={{ fontWeight: 700 }}>GSTIN</TableCell>
               <TableCell sx={{ fontWeight: 700 }}>Period</TableCell>
               <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>ARN & Timestamp</TableCell>
-              <TableCell sx={{ fontWeight: 700 }} align="right">Files & Actions</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>ARN &amp; Timestamp</TableCell>
+              <TableCell sx={{ fontWeight: 700 }} align="right">Files &amp; Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -470,42 +495,42 @@ export function ReturnHistoryPage() {
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                     Generate a GSTR-1 / GSTR-3B return or import GSTR-2B to see stored return records here.
                   </Typography>
-                  <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDraftOpen(true)}>
+                  <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => setDraftOpen(true)}>
                     Generate Return Draft
                   </Button>
                 </TableCell>
               </TableRow>
             )}
-            {items.map((item) => {
+            {pagination.pagedItems.map((item) => {
               const tone = statusTone(item.status);
               const ts = item.filed_at || item.generated_at || item.uploaded_at || item.modified;
               return (
                 <TableRow key={`${item.return_type}-${item.gstin}-${item.period}`} hover>
-                  <TableCell>
-                    <Typography fontWeight={700} fontSize="0.82rem">
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    <Typography component="div" fontWeight={700} fontSize="0.82rem">
                       {item.return_type}
                     </Typography>
                     {item.filing_preference && (
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography component="div" variant="caption" color="text.secondary">
                         {item.filing_preference}
                       </Typography>
                     )}
                   </TableCell>
-                  <TableCell>
-                    <Typography sx={{ fontFamily: 'monospace', fontSize: '0.78rem', fontWeight: 600 }}>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    <Typography component="div" sx={{ fontFamily: 'monospace', fontSize: '0.78rem', fontWeight: 700 }}>
                       {item.gstin}
                     </Typography>
                     {item.fiscal_year && (
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography component="div" variant="caption" color="text.secondary">
                         FY {item.fiscal_year}
                       </Typography>
                     )}
                   </TableCell>
-                  <TableCell>
-                    <Typography fontWeight={600} fontSize="0.82rem">
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    <Typography component="div" fontWeight={600} fontSize="0.82rem">
                       {/^\d{6}$/.test(item.period) ? formatPeriodShort(item.period) : item.period}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
+                    <Typography component="div" variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontVariantNumeric: 'tabular-nums' }}>
                       {item.period}
                     </Typography>
                   </TableCell>
@@ -522,15 +547,15 @@ export function ReturnHistoryPage() {
                     />
                   </TableCell>
                   <TableCell>
-                    <Typography fontWeight={600} fontSize="0.8rem" sx={{ fontFamily: 'monospace' }}>
+                    <Typography component="div" fontWeight={600} fontSize="0.8rem" sx={{ fontFamily: 'monospace' }}>
                       {item.ack_num || item.upload_reference || '—'}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography component="div" variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                       {ts ? new Date(ts).toLocaleString() : '—'}
                     </Typography>
                   </TableCell>
                   <TableCell align="right">
-                    <Stack direction="row" spacing={0.75} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                       {item.export_formats?.map((fmt) => (
                         <Button
                           key={fmt}
@@ -538,6 +563,7 @@ export function ReturnHistoryPage() {
                           variant="outlined"
                           startIcon={<DownloadOutlinedIcon fontSize="small" />}
                           onClick={() => handleDownloadExcel(item, fmt)}
+                          sx={{ whiteSpace: 'nowrap' }}
                         >
                           {exportLabel(fmt)}
                         </Button>
@@ -547,13 +573,14 @@ export function ReturnHistoryPage() {
                           <VisibilityOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                    </Stack>
+                    </Box>
                   </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
+        <SmartPagination pagination={pagination} />
       </TableContainer>
 
       <ReturnDetailDialog target={detailTarget} onClose={() => setDetailTarget(null)} />
@@ -564,6 +591,6 @@ export function ReturnHistoryPage() {
         onClose={() => setDraftOpen(false)}
         onGenerate={handleGenerateDraft}
       />
-    </Stack>
+    </Box>
   );
 }

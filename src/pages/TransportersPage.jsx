@@ -42,6 +42,8 @@ import {
   useTransporters,
 } from '../hooks/useTransporters.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
+import { SmartPagination } from '../components/ui/SmartPagination.jsx';
+import { usePagination } from '../hooks/usePagination.js';
 
 const STATE_NAMES = Object.keys(INDIAN_STATE_MAP);
 
@@ -322,6 +324,7 @@ export function TransportersPage() {
   const lookupMut = useLookupTransporter();
 
   const items = Array.isArray(listQuery.data) ? listQuery.data : [];
+  const pagination = usePagination(items);
   const activeCount = items.filter((t) => t.is_active !== false).length;
   const verifiedCount = items.filter((t) => Boolean(t.portal_synced_at)).length;
 
@@ -543,7 +546,7 @@ export function TransportersPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                items.map((t) => (
+                pagination.pagedItems.map((t) => (
                   <TableRow key={t.transporter_id} hover sx={{ '& td': { py: 1.2 } }}>
                     <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700, whiteSpace: 'nowrap' }}>
                       {t.transporter_id}
@@ -620,6 +623,7 @@ export function TransportersPage() {
             </TableBody>
           </Table>
         </TableContainer>
+        <SmartPagination pagination={pagination} />
       </Paper>
 
       {dialogOpen && (

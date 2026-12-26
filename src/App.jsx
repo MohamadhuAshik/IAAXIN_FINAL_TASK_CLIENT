@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CrmLayout } from './components/layout/CrmLayout.jsx';
 import { ApprovalsPage } from './pages/ApprovalsPage.jsx';
 import { BusinessProfilePage } from './pages/BusinessProfilePage.jsx';
@@ -20,57 +20,143 @@ import { ReturnHistoryPage } from './pages/ReturnHistoryPage.jsx';
 import { TransportersPage } from './pages/TransportersPage.jsx';
 
 const ROUTE_META = {
-  'gst-settings': { section: 'Settings', label: 'GST Settings' },
-  'gstin-registry': { section: 'Settings', label: 'GSTIN Registry' },
-  'business-profile': { section: 'Settings', label: 'Business Profile' },
-  dashboard: { section: 'Reports', label: 'Compliance Dashboard' },
-  documents: { section: 'Compliance', label: 'GST Documents' },
-  'ewb-tracker': { section: 'Compliance', label: 'e-Waybill Tracker' },
-  transporters: { section: 'Compliance', label: 'Transporters' },
-  'month-end': { section: 'Compliance', label: 'Month-End Close' },
-  approvals: { section: 'Compliance', label: 'Approvals Queue' },
-  'gst-challans': { section: 'Compliance', label: 'GST Challans' },
-  'compliance-calendar': { section: 'Compliance', label: 'Compliance Calendar' },
-  'return-history': { section: 'Compliance', label: 'Return History' },
-  'gstr1-vs-3b': { section: 'Compliance', label: 'GSTR-1 vs 3B' },
-  'duplicate-invoices': { section: 'Compliance', label: 'Duplicate Purchases' },
-  reports: { section: 'Reports', label: 'GST Reports' },
-  'gst-notices': { section: 'Compliance', label: 'GST Notices' },
-  'gst-notice-guide': { section: 'Compliance', label: 'Notice Types Guide' },
-  notifications: { section: 'Compliance', label: 'Notification Centre' },
+  dashboard: { path: '/dashboard', section: 'Dashboard', label: 'Compliance Dashboard' },
+  documents: { path: '/documents', section: 'Workspace', label: 'GST Documents' },
+  'ewb-tracker': { path: '/ewb-tracker', section: 'Workspace', label: 'e-Waybill Tracker' },
+  transporters: { path: '/transporters', section: 'Workspace', label: 'Transporters' },
+  'month-end': { path: '/month-end', section: 'Workspace', label: 'Month-End Close' },
+  approvals: { path: '/approvals', section: 'Workspace', label: 'Approvals Queue' },
+  'gst-challans': { path: '/challans', section: 'Workspace', label: 'GST Challans' },
+  'compliance-calendar': { path: '/calendar', section: 'Workspace', label: 'Compliance Calendar' },
+  'return-history': { path: '/return-history', section: 'Workspace', label: 'Return History' },
+  'gstr1-vs-3b': { path: '/gstr1-vs-3b', section: 'Workspace', label: 'GSTR-1 vs 3B' },
+  'duplicate-invoices': { path: '/duplicate-purchases', section: 'Workspace', label: 'Duplicate Purchases' },
+  reports: { path: '/reports', section: 'Workspace', label: 'GST Reports' },
+  'gst-notices': { path: '/notices', section: 'Workspace', label: 'GST Notices' },
+  'gst-notice-guide': { path: '/notice-guide', section: 'Workspace', label: 'Notice Types Guide' },
+  notifications: { path: '/notifications', section: 'Workspace', label: 'Notification Centre' },
+  'gst-settings': { path: '/settings', section: 'Settings', label: 'GST Settings' },
+  'gstin-registry': { path: '/gstins', section: 'Settings', label: 'GSTIN Registry' },
+  'business-profile': { path: '/business-profile', section: 'Settings', label: 'Business Profile' },
 };
 
-export default function App() {
-  const [activeRoute, setActiveRoute] = useState('gst-settings');
-  const [wizardTarget, setWizardTarget] = useState(null);
-  const meta = ROUTE_META[activeRoute] || ROUTE_META['gst-settings'];
+const ROUTE_ALIASES = {
+  challans: 'gst-challans',
+  calendar: 'compliance-calendar',
+  'duplicate-purchases': 'duplicate-invoices',
+  notices: 'gst-notices',
+  'notice-guide': 'gst-notice-guide',
+  settings: 'gst-settings',
+  gstins: 'gstin-registry',
+};
 
-  const openMonthEndWizard = (target = null) => {
-    setWizardTarget(target);
-    setActiveRoute('month-end');
-  };
+const PATH_TO_ROUTE = Object.fromEntries(
+  Object.entries(ROUTE_META).map(([id, meta]) => [meta.path, id]),
+);
+
+function normalizeRouteId(routeId) {
+  const mapped = ROUTE_ALIASES[routeId] || routeId;
+  return ROUTE_META[mapped] ? mapped : 'dashboard';
+}
+
+function readLocationState() {
+  const cleanPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+  let route = 'dashboard';
+  if (cleanPath !== '/') {
+    const byPath = PATH_TO_ROUTE[cleanPath];
+    const bare = cleanPath.slice(1);
+    route = byPath || normalizeRouteId(bare);
+  }
+
+  let wizardTarget = null;
+  if (route === 'month-end') {
+    const sp = new URLSearchParams(window.location.search);
+    const gstin = sp.get('gstin');
+    const period = sp.get('period');
+    if (gstin && period) {
+      wizardTarget = { gstin, period };
+    }
+  }
+  return { route, wizardTarget };
+}
+
+function buildUrl(routeId, searchParams = null) {
+  const meta = ROUTE_META[routeId] || ROUTE_META.dashboard;
+  const qs = searchParams ? searchParams.toString() : '';
+  return qs ? `${meta.path}?${qs}` : meta.path;
+}
+
+export default function App() {
+  const [initialState] = useState(() => readLocationState());
+  const [activeRoute, setActiveRoute] = useState(initialState.route);
+  const [wizardTarget, setWizardTarget] = useState(initialState.wizardTarget);
+
+  useEffect(() => {
+    const expectedPath = ROUTE_META[activeRoute]?.path || '/dashboard';
+    const currentClean = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+    if (currentClean === '/' || currentClean !== expectedPath) {
+      window.history.replaceState(null, '', `${expectedPath}${window.location.search}`);
+    }
+  }, [activeRoute]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readLocationState();
+      setActiveRoute(next.route);
+      setWizardTarget(next.wizardTarget);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigate = useCallback((targetRoute, opts = {}) => {
+    const routeId = normalizeRouteId(targetRoute);
+    const url = buildUrl(routeId, opts.params || null);
+    if (window.location.pathname + window.location.search !== url) {
+      window.history.pushState(null, '', url);
+    }
+    if (routeId !== 'month-end') {
+      setWizardTarget(null);
+    } else if (opts.wizardTarget !== undefined) {
+      setWizardTarget(opts.wizardTarget);
+    }
+    setActiveRoute(routeId);
+  }, []);
+
+  const openMonthEndWizard = useCallback(
+    (target = null) => {
+      const params =
+        target?.gstin && target?.period
+          ? new URLSearchParams({ gstin: target.gstin, period: target.period })
+          : null;
+      navigate('month-end', { params, wizardTarget: target });
+    },
+    [navigate],
+  );
+
+  const meta = ROUTE_META[activeRoute] || ROUTE_META.dashboard;
 
   return (
     <CrmLayout
       activeRoute={activeRoute}
-      onNavigate={setActiveRoute}
+      onNavigate={navigate}
       breadcrumbSection={meta.section}
       breadcrumbLabel={meta.label}
     >
       {activeRoute === 'gst-settings' && (
-        <GstSettingsPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <GstSettingsPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'gstin-registry' && <GstinRegistryPage />}
       {activeRoute === 'business-profile' && (
-        <BusinessProfilePage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <BusinessProfilePage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'dashboard' && (
-        <DashboardPage onNavigate={setActiveRoute} onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <DashboardPage onNavigate={navigate} onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'documents' && (
         <DocumentsPage
-          onOpenRegistry={() => setActiveRoute('gstin-registry')}
-          onOpenSettings={() => setActiveRoute('gst-settings')}
+          onOpenRegistry={() => navigate('gstin-registry')}
+          onOpenSettings={() => navigate('gst-settings')}
         />
       )}
       {activeRoute === 'ewb-tracker' && <EwbTrackerPage />}
@@ -79,35 +165,35 @@ export default function App() {
         <MonthEndWizardPage
           key={wizardTarget ? `${wizardTarget.gstin}-${wizardTarget.period}` : 'default'}
           initialTarget={wizardTarget}
-          onNavigate={setActiveRoute}
-          onOpenRegistry={() => setActiveRoute('gstin-registry')}
+          onNavigate={navigate}
+          onOpenRegistry={() => navigate('gstin-registry')}
         />
       )}
       {activeRoute === 'approvals' && <ApprovalsPage onOpenWizard={openMonthEndWizard} />}
       {activeRoute === 'gst-challans' && (
-        <GstChallansPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <GstChallansPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'compliance-calendar' && (
-        <ComplianceCalendarPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <ComplianceCalendarPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'return-history' && <ReturnHistoryPage />}
       {activeRoute === 'gstr1-vs-3b' && (
-        <Gstr1Vs3bPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <Gstr1Vs3bPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'duplicate-invoices' && (
-        <DuplicateInvoicesPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <DuplicateInvoicesPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'reports' && (
-        <ReportsPage onOpenRegistry={() => setActiveRoute('gstin-registry')} />
+        <ReportsPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'gst-notices' && (
-        <NoticesPage onOpenGuide={() => setActiveRoute('gst-notice-guide')} />
+        <NoticesPage onOpenGuide={() => navigate('gst-notice-guide')} />
       )}
       {activeRoute === 'gst-notice-guide' && (
-        <GstNoticeGuidePage onNavigate={setActiveRoute} />
+        <GstNoticeGuidePage onNavigate={navigate} />
       )}
       {activeRoute === 'notifications' && (
-        <NotificationsPage onNavigate={setActiveRoute} />
+        <NotificationsPage onNavigate={navigate} />
       )}
     </CrmLayout>
   );

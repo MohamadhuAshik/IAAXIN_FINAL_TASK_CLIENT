@@ -37,6 +37,8 @@ import {
   useUpdateCalendarStatus,
 } from '../hooks/useComplianceCalendar.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
+import { SmartPagination } from '../components/ui/SmartPagination.jsx';
+import { usePagination } from '../hooks/usePagination.js';
 import { ExtendDueDateDialog, UpdateStatusDialog } from '../components/calendar/CalendarDialogs.jsx';
 import { CalendarMonthGrid } from '../components/calendar/CalendarMonthGrid.jsx';
 import { UpcomingCompliancesPanel } from '../components/calendar/UpcomingCompliancesPanel.jsx';
@@ -128,6 +130,7 @@ export function ComplianceCalendarPage({ onOpenRegistry }) {
   const statusMutation = useUpdateCalendarStatus();
 
   const items = useMemo(() => data?.items || [], [data]);
+  const listPagination = usePagination(items);
   const summary = data?.summary || { total: 0, pending: 0, overdue: 0, filed: 0 };
   const activeError =
     loadError || generateMutation.error || extendMutation.error || statusMutation.error;
@@ -524,7 +527,7 @@ export function ComplianceCalendarPage({ onOpenRegistry }) {
                             </TableRow>
                           </TableHead>
                           <TableBody>
-                            {items.map((row) => {
+                            {listPagination.pagedItems.map((row) => {
                               const tone = getComplianceTone(row);
                               return (
                                 <TableRow key={`${row.gstin}-${row.return_type}-${row.period}`} hover>
@@ -578,6 +581,7 @@ export function ComplianceCalendarPage({ onOpenRegistry }) {
                             })}
                           </TableBody>
                         </Table>
+                        <SmartPagination pagination={listPagination} />
                       </TableContainer>
                     )}
                   </Stack>

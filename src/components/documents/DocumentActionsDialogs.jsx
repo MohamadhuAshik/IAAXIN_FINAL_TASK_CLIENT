@@ -45,9 +45,8 @@ import {
   VEHICLE_TYPE_OPTIONS,
 } from '../../constants/gstOptions.js';
 import { AlertBanner } from '../ui/AlertBanner.jsx';
+import { formatInr as fmt } from '../../utils/currency.js';
 
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const fmt = (n) => `₹ ${INR.format(Number(n) || 0)}`;
 const STATE_NAMES = Object.keys(INDIAN_STATE_MAP);
 
 function KeyValueRow({ label, value, mono = false, copyValue }) {

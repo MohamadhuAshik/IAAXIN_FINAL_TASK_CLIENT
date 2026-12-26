@@ -38,9 +38,7 @@ import {
 } from '../hooks/useDocuments.js';
 import { EwbHistoryDialog } from '../components/documents/EwbHistoryDialog.jsx';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
-
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const fmt = (n) => `₹ ${INR.format(Number(n) || 0)}`;
+import { formatInr as fmt } from '../utils/currency.js';
 
 const TRACKER_STATUS_OPTIONS = [
   'Active',

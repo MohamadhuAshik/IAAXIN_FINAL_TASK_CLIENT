@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -40,10 +41,23 @@ import {
   useUpdateChallan,
 } from '../hooks/useChallans.js';
 import { AlertBanner } from '../components/ui/AlertBanner.jsx';
-import { formatPeriodShort, getInitialMonth, syncPeriodsForMonth } from '../components/calendar/calendarUtils.js';
+import { SmartPagination } from '../components/ui/SmartPagination.jsx';
+import { usePagination } from '../hooks/usePagination.js';
+import { formatPeriodShort } from '../components/calendar/calendarUtils.js';
+import { formatInr as fmt } from '../utils/currency.js';
 
-const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const fmt = (n) => `₹ ${INR.format(Number(n) || 0)}`;
+function currentMonthInput() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function monthInputToPeriod(ym) {
+  if (ym && typeof ym === 'object' && ym.year && ym.month) {
+    return `${String(ym.month).padStart(2, '0')}${ym.year}`;
+  }
+  const m = String(ym || '').trim().match(/^(\d{4})-(\d{2})$/);
+  return m ? `${m[2]}${m[1]}` : undefined;
+}
 
 const EMPTY_BREAKUP = {
   igst: { tax: '', interest: '', penalty: '', fee: '', others: '' },
@@ -58,6 +72,29 @@ const HEAD_LABELS = [
   { key: 'sgst', label: 'SGST' },
   { key: 'cess', label: 'Cess' },
 ];
+
+const TABLE_SX = {
+  '& thead th': {
+    bgcolor: '#F8FAFC',
+    color: '#475569',
+    fontSize: '0.72rem',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    borderBottom: '1.5px solid #E2E8F0',
+    py: 1.35,
+    whiteSpace: 'nowrap',
+  },
+  '& tbody td': {
+    py: 1.5,
+    borderBottomColor: '#F1F5F9',
+    fontSize: '0.825rem',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  '& tbody tr:last-of-type td': {
+    borderBottom: 0,
+  },
+};
 
 const MINOR_KEYS = ['tax', 'interest', 'penalty', 'fee', 'others'];
 
@@ -86,9 +123,10 @@ export function GstChallansPage({ onOpenRegistry }) {
   const [feedback, setFeedback] = useState(null);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [createErr, setCreateErr] = useState(null);
   const [form, setForm] = useState({
     gstin: '',
-    month: getInitialMonth(),
+    month: currentMonthInput(),
     reason: 'Monthly Payment',
     payment_mode: 'E-Payment',
     bank_name: '',
@@ -98,6 +136,7 @@ export function GstChallansPage({ onOpenRegistry }) {
   });
 
   const [payModal, setPayModal] = useState(null);
+  const [payErr, setPayErr] = useState(null);
   const [payForm, setPayForm] = useState({
     cin: '',
     paid_on: '',
@@ -127,11 +166,13 @@ export function GstChallansPage({ onOpenRegistry }) {
     total_pending_amount: 0,
   };
   const rows = challansQuery.data?.items || [];
+  const pagination = usePagination(rows);
 
   const openCreateModal = () => {
+    setCreateErr(null);
     setForm({
       gstin: gstinFilter || gstins[0]?.gstin || '',
-      month: getInitialMonth(),
+      month: currentMonthInput(),
       reason: 'Monthly Payment',
       payment_mode: 'E-Payment',
       bank_name: '',
@@ -154,7 +195,8 @@ export function GstChallansPage({ onOpenRegistry }) {
 
   const handleCreate = async () => {
     setFeedback(null);
-    const period = syncPeriodsForMonth(form.month)[0] || undefined;
+    setCreateErr(null);
+    const period = monthInputToPeriod(form.month);
     try {
       const created = await createMut.mutateAsync({
         gstin: form.gstin,
@@ -172,11 +214,15 @@ export function GstChallansPage({ onOpenRegistry }) {
         message: `PMT-06 Challan generated! CPIN ${created.cpin} (valid until ${created.cpin_expiry_date}).`,
       });
     } catch (err) {
-      setFeedback({ type: 'error', message: err.displayMessage || 'Failed to create PMT-06 challan.' });
+      setCreateErr({
+        code: err.code,
+        message: err.message || err.displayMessage || 'Failed to create PMT-06 challan.',
+      });
     }
   };
 
   const openPayDialog = (row) => {
+    setPayErr(null);
     setPayForm({
       cin: '',
       paid_on: new Date().toISOString().slice(0, 10),
@@ -190,6 +236,7 @@ export function GstChallansPage({ onOpenRegistry }) {
   const handlePaySubmit = async () => {
     if (!payModal) return;
     setFeedback(null);
+    setPayErr(null);
     try {
       const paid = await payMut.mutateAsync({ challanId: payModal.challan_id, ...payForm });
       setPayModal(null);
@@ -198,7 +245,10 @@ export function GstChallansPage({ onOpenRegistry }) {
         message: `CPIN ${paid.cpin} marked Paid! CIN ${paid.cin} recorded on ${paid.paid_on}.`,
       });
     } catch (err) {
-      setFeedback({ type: 'error', message: err.displayMessage || 'Failed to record CIN payment.' });
+      setPayErr({
+        code: err.code,
+        message: err.message || err.displayMessage || 'Failed to record CIN payment.',
+      });
     }
   };
 
@@ -226,42 +276,54 @@ export function GstChallansPage({ onOpenRegistry }) {
 
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ sm: 'center' }}
-        gap={2}
-        sx={{ mb: 2.5 }}
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 2,
+          width: '100%',
+          mb: 2.5,
+        }}
       >
-        <Box>
-          <Stack direction="row" alignItems="center" gap={1.25}>
-            <AccountBalanceOutlinedIcon sx={{ color: 'primary.main', fontSize: 28 }} />
-            <Typography variant="h4">GST Challans (PMT-06)</Typography>
-          </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
-            Generate GST PMT-06 challans (CPIN), track 15-day validity, and record bank payments (CPIN &rarr; CIN).
-          </Typography>
-        </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateModal} disabled={!gstins.length}>
+        <Stack direction="row" alignItems="center" gap={1.25}>
+          <AccountBalanceOutlinedIcon sx={{ color: 'primary.main', fontSize: 28 }} />
+          <Typography variant="h4">GST Challans (PMT-06)</Typography>
+        </Stack>
+        <Button
+          size="small"
+          variant="contained"
+          startIcon={<AddIcon />}
+          onClick={openCreateModal}
+          disabled={!gstins.length}
+          sx={{ ml: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }}
+        >
           Generate PMT-06 Challan
         </Button>
-      </Stack>
+      </Box>
 
       {feedback && (
         <Box sx={{ mb: 2 }}>
-          <AlertBanner severity={feedback.type === 'error' ? 'error' : feedback.type === 'info' ? 'info' : 'success'}>
-            {feedback.message}
-          </AlertBanner>
+          <AlertBanner
+            type={feedback.type}
+            message={feedback.message}
+            onDismiss={() => setFeedback(null)}
+          />
         </Box>
       )}
 
       {!gstins.length && !gstinsQuery.isLoading && (
-        <AlertBanner severity="warning">
-          Register at least one active GSTIN before generating PMT-06 challans.{' '}
-          <Button size="small" onClick={onOpenRegistry} sx={{ ml: 1 }}>
-            Register GSTIN
-          </Button>
-        </AlertBanner>
+        <Alert
+          severity="warning"
+          sx={{ mb: 2, borderRadius: 2.5 }}
+          action={
+            <Button size="small" color="inherit" onClick={onOpenRegistry}>
+              Register GSTIN
+            </Button>
+          }
+        >
+          Register at least one active GSTIN before generating PMT-06 challans.
+        </Alert>
       )}
 
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
@@ -376,22 +438,18 @@ export function GstChallansPage({ onOpenRegistry }) {
         </Grid>
       </Paper>
 
-      <Paper variant="outlined">
+      <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
         <TableContainer>
-          <Table size="small">
+          <Table size="small" sx={TABLE_SX}>
             <TableHead>
-              <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                <TableCell sx={{ fontWeight: 700 }}>CPIN / CIN</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>GSTIN &amp; Period</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Reason / Mode</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Tax Breakup</TableCell>
-                <TableCell sx={{ fontWeight: 700 }} align="right">
-                  Total Amount
-                </TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Status &amp; Validity</TableCell>
-                <TableCell sx={{ fontWeight: 700 }} align="right">
-                  Actions
-                </TableCell>
+              <TableRow>
+                <TableCell>CPIN / CIN</TableCell>
+                <TableCell>GSTIN &amp; Period</TableCell>
+                <TableCell>Reason / Mode</TableCell>
+                <TableCell>Tax Breakup</TableCell>
+                <TableCell align="right">Total Amount</TableCell>
+                <TableCell>Status &amp; Validity</TableCell>
+                <TableCell align="right">Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -404,39 +462,51 @@ export function GstChallansPage({ onOpenRegistry }) {
                   </TableCell>
                 </TableRow>
               )}
-              {rows.map((row) => {
+              {pagination.pagedItems.map((row) => {
                 const chip = statusChipStyle(row.status);
                 return (
                   <TableRow key={row.challan_id} hover>
                     <TableCell>
-                      <Typography variant="body2" fontWeight={700}>
-                        CPIN: {row.cpin}
-                      </Typography>
-                      <Typography variant="caption" color={row.cin ? 'success.main' : 'text.secondary'} display="block">
-                        {row.cin ? `CIN: ${row.cin}` : 'Unpaid (awaiting CIN)'}
-                      </Typography>
+                      <Stack spacing={0.25}>
+                        <Typography variant="body2" fontWeight={700} sx={{ fontFamily: 'monospace' }}>
+                          {row.cpin}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          color={row.cin ? 'success.main' : 'text.secondary'}
+                          sx={{ fontFamily: 'monospace' }}
+                        >
+                          {row.cin ? `CIN: ${row.cin}` : 'Unpaid (awaiting CIN)'}
+                        </Typography>
+                      </Stack>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" fontWeight={600}>
-                        {row.gstin}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {row.period ? formatPeriodShort(row.period) : 'General'} {row.branch_name ? `· ${row.branch_name}` : ''}
-                      </Typography>
+                      <Stack spacing={0.25}>
+                        <Typography variant="body2" fontWeight={600} sx={{ fontFamily: 'monospace' }}>
+                          {row.gstin}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {row.period ? formatPeriodShort(row.period) : 'General'} {row.branch_name ? `· ${row.branch_name}` : ''}
+                        </Typography>
+                      </Stack>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2">{row.reason}</Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {row.payment_mode} {row.bank_name ? `(${row.bank_name})` : ''}
-                      </Typography>
+                      <Stack spacing={0.25}>
+                        <Typography variant="body2">{row.reason}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {row.payment_mode} {row.bank_name ? `(${row.bank_name})` : ''}
+                        </Typography>
+                      </Stack>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="caption" display="block">
-                        IGST: {fmt(row.breakup?.igst?.total)} | CGST: {fmt(row.breakup?.cgst?.total)}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        SGST: {fmt(row.breakup?.sgst?.total)} | Cess: {fmt(row.breakup?.cess?.total)}
-                      </Typography>
+                      <Stack spacing={0.25}>
+                        <Typography variant="caption" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                          IGST: {fmt(row.breakup?.igst?.total)} | CGST: {fmt(row.breakup?.cgst?.total)}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                          SGST: {fmt(row.breakup?.sgst?.total)} | Cess: {fmt(row.breakup?.cess?.total)}
+                        </Typography>
+                      </Stack>
                     </TableCell>
                     <TableCell align="right">
                       <Typography variant="body2" fontWeight={700}>
@@ -444,41 +514,44 @@ export function GstChallansPage({ onOpenRegistry }) {
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Chip label={row.status} size="small" sx={{ bgcolor: chip.bgcolor, color: chip.color, fontWeight: 700 }} />
-                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.25 }}>
-                        {row.status === 'Paid'
-                          ? `Paid ${row.paid_on}`
-                          : `Exp ${row.cpin_expiry_date}`}
-                      </Typography>
+                      <Stack spacing={0.4} alignItems="flex-start">
+                        <Chip label={row.status} size="small" sx={{ bgcolor: chip.bgcolor, color: chip.color, fontWeight: 700, height: 22 }} />
+                        <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
+                          {row.status === 'Paid' ? `Paid ${row.paid_on}` : `Exp ${row.cpin_expiry_date}`}
+                        </Typography>
+                      </Stack>
                     </TableCell>
                     <TableCell align="right">
-                      <Stack direction="row" justifyContent="flex-end" alignItems="center" gap={0.5}>
-                        {row.status === 'Generated' && (
-                          <>
-                            <Button
-                              size="small"
-                              variant="contained"
-                              color="success"
-                              startIcon={<PaymentsOutlinedIcon />}
-                              onClick={() => openPayDialog(row)}
-                            >
-                              Record CIN
-                            </Button>
-                            <Tooltip title="Cancel Challan">
-                              <IconButton size="small" onClick={() => handleCancel(row)}>
-                                <CancelOutlinedIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          </>
-                        )}
-                        {row.status !== 'Paid' && (
+                      {row.status === 'Paid' ? (
+                        <Typography variant="caption" color="text.secondary">—</Typography>
+                      ) : (
+                        <Stack direction="row" justifyContent="flex-end" alignItems="center" gap={0.5}>
+                          {row.status === 'Generated' && (
+                            <>
+                              <Button
+                                size="small"
+                                variant="contained"
+                                color="success"
+                                startIcon={<PaymentsOutlinedIcon />}
+                                onClick={() => openPayDialog(row)}
+                                sx={{ height: 28, fontSize: '0.74rem' }}
+                              >
+                                Record CIN
+                              </Button>
+                              <Tooltip title="Cancel Challan">
+                                <IconButton size="small" onClick={() => handleCancel(row)}>
+                                  <CancelOutlinedIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </>
+                          )}
                           <Tooltip title="Delete Challan">
                             <IconButton size="small" color="error" onClick={() => handleDelete(row)}>
                               <DeleteOutlinedIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
-                        )}
-                      </Stack>
+                        </Stack>
+                      )}
                     </TableCell>
                   </TableRow>
                 );
@@ -486,12 +559,23 @@ export function GstChallansPage({ onOpenRegistry }) {
             </TableBody>
           </Table>
         </TableContainer>
+        <SmartPagination pagination={pagination} />
       </Paper>
 
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle>Generate PMT-06 GST Challan (CPIN)</DialogTitle>
-        <DialogContent>
-          <Grid container spacing={2} sx={{ mt: 0.25 }}>
+        <DialogContent dividers>
+          {createErr && (
+            <Box sx={{ mb: 2 }}>
+              <AlertBanner
+                type="error"
+                code={createErr.code}
+                message={createErr.message}
+                onDismiss={() => setCreateErr(null)}
+              />
+            </Box>
+          )}
+          <Grid container spacing={2} sx={{ pt: 0.5 }}>
             <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 select
@@ -634,48 +718,94 @@ export function GstChallansPage({ onOpenRegistry }) {
 
       <Dialog open={Boolean(payModal)} onClose={() => setPayModal(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Record Bank Payment (CPIN &rarr; CIN)</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            CPIN: <strong>{payModal?.cpin}</strong> &nbsp;|&nbsp; Amount: <strong>{fmt(payModal?.total_amount)}</strong>
-          </Typography>
-          <Stack gap={2}>
-            <TextField
-              fullWidth
-              size="small"
-              label="CIN (Challan Identification Number)"
-              placeholder="e.g., HDFC2612230098712"
-              value={payForm.cin}
-              onChange={(e) => setPayForm((p) => ({ ...p, cin: e.target.value.toUpperCase() }))}
-            />
+        <DialogContent dividers>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.25, pt: 0.5 }}>
+            {payErr && (
+              <AlertBanner
+                type="error"
+                code={payErr.code}
+                message={payErr.message}
+                onDismiss={() => setPayErr(null)}
+              />
+            )}
+            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2, bgcolor: '#F8FAFC' }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Box>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    CPIN
+                  </Typography>
+                  <Typography variant="body2" fontWeight={700} sx={{ fontFamily: 'monospace' }}>
+                    {payModal?.cpin}
+                  </Typography>
+                </Box>
+                <Box sx={{ textAlign: 'right' }}>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    Amount Due
+                  </Typography>
+                  <Typography variant="body2" fontWeight={800} color="primary.main">
+                    {fmt(payModal?.total_amount)}
+                  </Typography>
+                </Box>
+              </Stack>
+            </Paper>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <TextField
+                fullWidth
+                size="small"
+                label="CIN (Challan Identification Number) *"
+                placeholder="e.g., SBIN26122600012345"
+                value={payForm.cin}
+                onChange={(e) => setPayForm((p) => ({ ...p, cin: e.target.value.toUpperCase() }))}
+                InputLabelProps={{ shrink: true }}
+                inputProps={{ style: { fontFamily: 'monospace' } }}
+              />
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() =>
+                  setPayForm((p) => ({
+                    ...p,
+                    cin: `${(p.bank_name || 'HDFC').slice(0, 4).toUpperCase().padEnd(4, 'X')}${payModal?.cpin || '261200012345'}`,
+                  }))
+                }
+                sx={{ whiteSpace: 'nowrap', height: 38, flexShrink: 0 }}
+              >
+                Auto CIN
+              </Button>
+            </Box>
             <TextField
               type="date"
               fullWidth
               size="small"
-              label="Payment Date"
+              label="Payment Date *"
               value={payForm.paid_on}
               onChange={(e) => setPayForm((p) => ({ ...p, paid_on: e.target.value }))}
-              slotProps={{ inputLabel: { shrink: true } }}
+              InputLabelProps={{ shrink: true }}
             />
             <TextField
               fullWidth
               size="small"
               label="Bank Name"
+              placeholder="e.g., SBI / HDFC"
               value={payForm.bank_name}
               onChange={(e) => setPayForm((p) => ({ ...p, bank_name: e.target.value }))}
+              InputLabelProps={{ shrink: true }}
             />
             <TextField
               fullWidth
               size="small"
               label="UTR / Bank Reference No."
+              placeholder="Optional bank transaction ref"
               value={payForm.bank_ref_no}
               onChange={(e) => setPayForm((p) => ({ ...p, bank_ref_no: e.target.value }))}
+              InputLabelProps={{ shrink: true }}
             />
-          </Stack>
+          </Box>
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ px: 3, py: 1.5 }}>
           <Button onClick={() => setPayModal(null)}>Cancel</Button>
           <Button variant="contained" color="success" disabled={payMut.isPending || !payForm.cin.trim()} onClick={handlePaySubmit}>
-            Mark Challan Paid
+            {payMut.isPending ? 'Saving...' : 'Mark Challan Paid'}
           </Button>
         </DialogActions>
       </Dialog>
