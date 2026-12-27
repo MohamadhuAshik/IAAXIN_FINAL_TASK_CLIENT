@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { UNAUTHORIZED_EVENT, clearAuthSession, getAuthSession } from './api/authSession.js';
 import { CrmLayout } from './components/layout/CrmLayout.jsx';
+import { LoginPage } from './pages/LoginPage.jsx';
 import { ApprovalsPage } from './pages/ApprovalsPage.jsx';
 import { BusinessProfilePage } from './pages/BusinessProfilePage.jsx';
 import { ComplianceCalendarPage } from './pages/ComplianceCalendarPage.jsx';
@@ -13,6 +16,7 @@ import { GstSettingsPage } from './pages/GstSettingsPage.jsx';
 import { GstinRegistryPage } from './pages/GstinRegistryPage.jsx';
 import { Gstr1Vs3bPage } from './pages/Gstr1Vs3bPage.jsx';
 import { GstrAutomationPage } from './pages/GstrAutomationPage.jsx';
+import { ItcManagementPage } from './pages/ItcManagementPage.jsx';
 import { MonthEndWizardPage } from './pages/MonthEndWizardPage.jsx';
 import { NoticesPage } from './pages/NoticesPage.jsx';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
@@ -31,6 +35,7 @@ const ROUTE_META = {
   'compliance-calendar': { path: '/calendar', section: 'Workspace', label: 'Compliance Calendar' },
   'return-history': { path: '/return-history', section: 'Workspace', label: 'Return History' },
   'return-automation': { path: '/return-automation', section: 'Workspace', label: 'GSTR-2B & 3B Studio' },
+  'itc-management': { path: '/itc-management', section: 'Workspace', label: 'ITC Management' },
   'gstr1-vs-3b': { path: '/gstr1-vs-3b', section: 'Workspace', label: 'GSTR-1 vs 3B' },
   'duplicate-invoices': { path: '/duplicate-purchases', section: 'Workspace', label: 'Duplicate Purchases' },
   reports: { path: '/reports', section: 'Workspace', label: 'GST Reports' },
@@ -89,17 +94,44 @@ function buildUrl(routeId, searchParams = null) {
 }
 
 export default function App() {
+  const queryClient = useQueryClient();
+  const [authSession, setAuthSessionState] = useState(() => getAuthSession());
   const [initialState] = useState(() => readLocationState());
   const [activeRoute, setActiveRoute] = useState(initialState.route);
   const [wizardTarget, setWizardTarget] = useState(initialState.wizardTarget);
 
   useEffect(() => {
+    const onUnauthorized = () => {
+      clearAuthSession();
+      queryClient.clear();
+      setAuthSessionState(null);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, [queryClient]);
+
+  const handleLoginSuccess = useCallback(
+    (nextSession) => {
+      queryClient.clear();
+      setAuthSessionState(nextSession);
+    },
+    [queryClient],
+  );
+
+  const handleLogout = useCallback(() => {
+    clearAuthSession();
+    queryClient.clear();
+    setAuthSessionState(null);
+  }, [queryClient]);
+
+  useEffect(() => {
+    if (!authSession?.token) return;
     const expectedPath = ROUTE_META[activeRoute]?.path || '/dashboard';
     const currentClean = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
     if (currentClean === '/' || currentClean !== expectedPath) {
       window.history.replaceState(null, '', `${expectedPath}${window.location.search}`);
     }
-  }, [activeRoute]);
+  }, [activeRoute, authSession?.token]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -136,6 +168,10 @@ export default function App() {
     [navigate],
   );
 
+  if (!authSession?.token) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
+
   const meta = ROUTE_META[activeRoute] || ROUTE_META.dashboard;
 
   return (
@@ -144,6 +180,8 @@ export default function App() {
       onNavigate={navigate}
       breadcrumbSection={meta.section}
       breadcrumbLabel={meta.label}
+      user={authSession.user}
+      onLogout={handleLogout}
     >
       {activeRoute === 'gst-settings' && (
         <GstSettingsPage onOpenRegistry={() => navigate('gstin-registry')} />
@@ -181,6 +219,9 @@ export default function App() {
       {activeRoute === 'return-history' && <ReturnHistoryPage />}
       {activeRoute === 'return-automation' && (
         <GstrAutomationPage onNavigate={navigate} onOpenRegistry={() => navigate('gstin-registry')} />
+      )}
+      {activeRoute === 'itc-management' && (
+        <ItcManagementPage onOpenRegistry={() => navigate('gstin-registry')} />
       )}
       {activeRoute === 'gstr1-vs-3b' && (
         <Gstr1Vs3bPage onOpenRegistry={() => navigate('gstin-registry')} />

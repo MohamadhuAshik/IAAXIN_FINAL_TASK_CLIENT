@@ -21,6 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
@@ -34,6 +35,7 @@ import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
+import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
@@ -60,6 +62,7 @@ const PRIMARY_NAV = [
   { id: 'gst-challans', label: 'GST Challans', icon: <AccountBalanceOutlinedIcon fontSize="small" /> },
   { id: 'compliance-calendar', label: 'Compliance Calendar', icon: <CalendarMonthOutlinedIcon fontSize="small" /> },
   { id: 'return-automation', label: 'GSTR-2B & 3B Studio', icon: <AutoAwesomeOutlinedIcon fontSize="small" /> },
+  { id: 'itc-management', label: 'ITC Management', icon: <AccountBalanceWalletOutlinedIcon fontSize="small" /> },
   { id: 'return-history', label: 'Return History', icon: <HistoryOutlinedIcon fontSize="small" /> },
   { id: 'gstr1-vs-3b', label: 'GSTR-1 vs 3B', icon: <CompareArrowsOutlinedIcon fontSize="small" /> },
   { id: 'duplicate-invoices', label: 'Duplicate Purchases', icon: <ContentCopyOutlinedIcon fontSize="small" /> },
@@ -82,6 +85,8 @@ export function CrmLayout({
   onNavigate,
   breadcrumbSection = 'Workspace',
   breadcrumbLabel,
+  user = null,
+  onLogout = null,
   children,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -532,9 +537,24 @@ export function CrmLayout({
                     letterSpacing: '0.02em',
                   }}
                 >
-                  NDE GST
+                  {user?.name || user?.email || 'NDE GST'}
                 </Typography>
               </Box>
+
+              {onLogout && (
+                <Tooltip title={`Sign out (${user?.email || 'session'})`}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    startIcon={<LogoutOutlinedIcon fontSize="small" />}
+                    onClick={onLogout}
+                    sx={{ ml: 0.5, borderColor: 'divider', color: 'text.secondary', fontSize: '0.76rem' }}
+                  >
+                    Logout
+                  </Button>
+                </Tooltip>
+              )}
             </Box>
           </Toolbar>
         </AppBar>

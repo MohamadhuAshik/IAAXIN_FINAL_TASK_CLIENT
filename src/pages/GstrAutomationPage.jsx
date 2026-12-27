@@ -1399,6 +1399,13 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
                   >
                     3. Offset Liability
                   </Button>
+                  <Button
+                    size="small"
+                    variant="text"
+                    onClick={() => onNavigate?.('itc-management')}
+                  >
+                    Open Rule 88A Set-Off
+                  </Button>
                 </Box>
               </Paper>
             </Grid>

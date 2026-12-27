@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { UNAUTHORIZED_EVENT, clearAuthSession, getAuthToken } from './authSession.js';
 
 /**
  * Functional Axios client for @nde/gst-core Express API.
@@ -24,11 +25,27 @@ export const apiClient = axios.create({
   },
 });
 
+apiClient.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 apiClient.interceptors.response.use(
   (response) => response.data,
   (error) => {
     const res = error?.response;
     const data = res?.data;
+    const reqUrl = String(error?.config?.url || '');
+    if (res?.status === 401 && !reqUrl.includes('/auth/login')) {
+      clearAuthSession();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+      }
+    }
     const message =
       data?.message ||
       error?.message ||

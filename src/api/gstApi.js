@@ -448,4 +448,36 @@ export const gstApi = {
 
   fileGstr1a: (payload) =>
     apiClient.post(`${GST_PREFIX}/portal/gstr1a/file`, payload),
+
+  // Section 5: ITC Set-Off (#41), ITC Ledger (#42), Vendor ITC Follow-ups (#43), Adjustments (#40)
+  getItcSetOff: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/itc/set-off`, { params: clean });
+  },
+
+  getItcLedger: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/itc/ledger`, { params: clean });
+  },
+
+  getVendorItcSummary: (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+    );
+    return apiClient.get(`${GST_PREFIX}/itc/vendor-summary`, { params: clean });
+  },
+
+  saveVendorFollowup: (payload) =>
+    apiClient.post(`${GST_PREFIX}/itc/vendor-followups`, payload),
+
+  createItcAdjustment: (payload) =>
+    apiClient.post(`${GST_PREFIX}/adjustments`, payload),
+
+  // Demo JWT Auth (single login endpoint)
+  login: (payload) =>
+    apiClient.post(`${GST_PREFIX}/auth/login`, payload),
 };
