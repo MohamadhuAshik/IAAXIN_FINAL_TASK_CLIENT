@@ -160,6 +160,7 @@ export function ItcManagementPage({ onOpenRegistry }) {
       next_followup_date: row.followup?.next_followup_date || '',
       notes: row.followup?.notes || `Follow-up for ${row.at_risk_docs} unmatched bill(s) totaling ${fmt(row.itc_at_risk)} ITC`,
       emit_alert: true,
+      send_email: true,
     });
   };
 
@@ -168,10 +169,20 @@ export function ItcManagementPage({ onOpenRegistry }) {
     setBusy(true);
     setFeedback(null);
     try {
-      await gstApi.saveVendorFollowup(followupModal);
+      const saved = await gstApi.saveVendorFollowup(followupModal);
       setFollowupModal(null);
       await vendorQuery.refetch();
-      setFeedback({ type: 'success', message: `Saved vendor ITC follow-up for ${followupModal.supplier_name || followupModal.supplier_gstin}.` });
+      const mailNote = saved?.email_status === 'sent'
+        ? ` Email sent to ${followupModal.email}.`
+        : saved?.email_status === 'skipped'
+          ? ` (Email skipped: ${saved.email_error || 'SMTP not configured'})`
+          : saved?.email_status === 'failed'
+            ? ` (Email failed: ${saved.email_error || 'delivery error'})`
+            : '';
+      setFeedback({
+        type: saved?.email_status === 'failed' ? 'warning' : 'success',
+        message: `Saved vendor ITC follow-up for ${followupModal.supplier_name || followupModal.supplier_gstin}.${mailNote}`,
+      });
     } catch (err) {
       setFeedback({ type: 'error', message: errMsg(err, 'Could not save vendor follow-up.') });
     } finally {
@@ -241,7 +252,7 @@ export function ItcManagementPage({ onOpenRegistry }) {
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
           <AccountBalanceWalletOutlinedIcon sx={{ color: 'primary.main', fontSize: 26 }} />
-          <Typography variant="h4">ITC Management (Section 5)</Typography>
+          <Typography variant="h4">ITC Management</Typography>
         </Box>
 
         <Button
@@ -279,7 +290,7 @@ export function ItcManagementPage({ onOpenRegistry }) {
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
         <Grid container spacing={2} alignItems="center">
-          <Grid size={{ xs: 12, md: 5 }}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <TextField
               select
               fullWidth
@@ -295,12 +306,12 @@ export function ItcManagementPage({ onOpenRegistry }) {
               ))}
             </TextField>
           </Grid>
-          <Grid size={{ xs: 6, md: 3.5 }}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <TextField
               type="month"
               fullWidth
               size="small"
-              label="Set-Off Period"
+              label="Return Month"
               value={calendarMonthValue}
               onChange={(e) => {
                 setExplicitPeriod('');
@@ -309,11 +320,11 @@ export function ItcManagementPage({ onOpenRegistry }) {
               slotProps={{ inputLabel: { shrink: true } }}
             />
           </Grid>
-          <Grid size={{ xs: 6, md: 3.5 }}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <TextField
               fullWidth
               size="small"
-              label="Period Code (MMYYYY)"
+              label="Tax Period (MMYYYY)"
               value={activePeriod}
               onChange={(e) => {
                 const v = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -328,10 +339,10 @@ export function ItcManagementPage({ onOpenRegistry }) {
 
       <Paper variant="outlined" sx={{ mb: 2.5, px: 1 }}>
         <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto">
-          <Tab label="1. ITC Ledger (#42)" />
-          <Tab label="2. Rule 88A Set-Off (#41)" />
-          <Tab label="3. Vendor ITC Follow-Up (#43)" />
-          <Tab label="4. ITC Journals & Adjustments (#40)" />
+          <Tab label="ITC Ledger" />
+          <Tab label="Rule 88A Set-Off" />
+          <Tab label="Vendor ITC Follow-Up" />
+          <Tab label="ITC Journals & Adjustments" />
         </Tabs>
       </Paper>
 
@@ -636,6 +647,23 @@ export function ItcManagementPage({ onOpenRegistry }) {
                             Next: {v.followup.next_followup_date}
                           </Typography>
                         )}
+                        {v.followup?.email_status && (
+                          <Typography
+                            component="div"
+                            variant="caption"
+                            sx={{
+                              mt: 0.25,
+                              fontWeight: 600,
+                              color: v.followup.email_status === 'sent' ? 'success.main' : v.followup.email_status === 'failed' ? 'error.main' : 'text.secondary',
+                            }}
+                          >
+                            {v.followup.email_status === 'sent'
+                              ? 'Email Sent'
+                              : v.followup.email_status === 'failed'
+                                ? 'Email Failed'
+                                : 'Email Skipped'}
+                          </Typography>
+                        )}
                       </TableCell>
                       <TableCell align="right">
                         <Button size="small" variant="outlined" startIcon={<MarkEmailReadOutlinedIcon />} onClick={() => openFollowup(v)}>
@@ -757,6 +785,17 @@ export function ItcManagementPage({ onOpenRegistry }) {
               value={followupModal?.notes || ''}
               onChange={(e) => setFollowupModal((p) => ({ ...p, notes: e.target.value }))}
               fullWidth
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  size="small"
+                  checked={Boolean(followupModal?.send_email && followupModal?.email?.trim())}
+                  disabled={!followupModal?.email?.trim()}
+                  onChange={(e) => setFollowupModal((p) => ({ ...p, send_email: e.target.checked }))}
+                />
+              }
+              label="Send formatted GSTR-2B follow-up email to supplier"
             />
             <FormControlLabel
               control={

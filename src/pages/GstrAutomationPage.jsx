@@ -38,7 +38,6 @@ import GppGoodOutlinedIcon from '@mui/icons-material/GppGoodOutlined';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
 import LinkOffOutlinedIcon from '@mui/icons-material/LinkOffOutlined';
 import PlayArrowOutlinedIcon from '@mui/icons-material/PlayArrowOutlined';
-import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
@@ -178,6 +177,9 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
   const [importOpen, setImportOpen] = useState(false);
   const [importJsonText, setImportJsonText] = useState('');
 
+  // Tab 1: Recon filter state
+  const [reconStatusFilter, setReconStatusFilter] = useState('ALL');
+
   // Tab 2: GSTR-3B Computation state
   const [filterBy, setFilterBy] = useState('Posting Date');
   const [strictCheck, setStrictCheck] = useState(false);
@@ -247,7 +249,17 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
 
   const reconRows = useMemo(() => reconQuery.data?.reconRows || [], [reconQuery.data]);
   const inwardSupplies = useMemo(() => reconQuery.data?.inwardSupplies || [], [reconQuery.data]);
-  const reconPagination = usePagination(reconRows);
+  const filteredReconRows = useMemo(() => {
+    if (reconStatusFilter === 'ALL') return reconRows;
+    if (reconStatusFilter === 'MATCHED') {
+      return reconRows.filter((r) => ['Reconciled', 'Match Found', 'Exact Match', 'Suggested Match', 'Manual Match'].includes(r.match_status) || ['Reconciled', 'Accept'].includes(r.action));
+    }
+    if (reconStatusFilter === 'ONLY_BOOKS') return reconRows.filter((r) => r.match_status === 'Only in Books');
+    if (reconStatusFilter === 'ONLY_2B') return reconRows.filter((r) => r.match_status === 'Only in 2A/2B');
+    if (reconStatusFilter === 'MISMATCH') return reconRows.filter((r) => r.match_status === 'Mismatch');
+    return reconRows;
+  }, [reconRows, reconStatusFilter]);
+  const reconPagination = usePagination(filteredReconRows);
   const returnLog = savedReturnsQuery.data?.returnLog || null;
   const returnLog1a = savedReturnsQuery.data?.returnLog1a || null;
   const gstr3bJson =
@@ -638,8 +650,8 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-          <AutoAwesomeOutlinedIcon sx={{ color: 'primary.main', fontSize: 26 }} />
-          <Typography variant="h4">GST Return Automation (Section 4)</Typography>
+          <AutoAwesomeOutlinedIcon sx={{ color: 'primary.main', fontSize: 24 }} />
+          <Typography variant="h4">GSTR-2B &amp; 3B Studio</Typography>
         </Box>
 
         <Box sx={{ display: 'flex', gap: 1, ml: 'auto', flexShrink: 0 }}>
@@ -647,7 +659,7 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
             Return History
           </Button>
           <Button size="small" variant="outlined" onClick={() => onNavigate?.('month-end')}>
-            Month-End Wizard
+            Month-End Close
           </Button>
         </Box>
       </Box>
@@ -677,7 +689,7 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
       {/* Shared Filter Bar */}
       <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
         <Grid container spacing={2} alignItems="center">
-          <Grid size={{ xs: 12, md: 5 }}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <TextField
               select
               fullWidth
@@ -707,11 +719,11 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
               slotProps={{ inputLabel: { shrink: true } }}
             />
           </Grid>
-          <Grid size={{ xs: 6, md: 2 }}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <TextField
               fullWidth
               size="small"
-              label="Tax Period"
+              label="Tax Period (MMYYYY)"
               value={activePeriod}
               onChange={(e) => {
                 const v = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -721,36 +733,24 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
               }}
             />
           </Grid>
-          <Grid size={{ xs: 12, md: 2 }}>
-            <Chip
-              label={`${formatPeriodShort(activePeriod)} · ${fromDate || '—'}`}
-              size="small"
-              variant="outlined"
-              sx={{ width: '100%', justifyContent: 'center', fontWeight: 600 }}
-            />
-          </Grid>
         </Grid>
       </Paper>
 
-      {/* 5 Section-4 Tabs */}
+      {/* Tabs */}
       <Paper variant="outlined" sx={{ mb: 2.5, px: 1 }}>
         <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto">
-          <Tab label="1. GSTR-2B & Purchase Recon (#29)" />
-          <Tab label="2. Automated Tax & GSTR-3B (#31)" />
-          <Tab label="3. Books Check Validation (#32)" />
-          <Tab label="4. GSTR-3B Portal Filing (#30)" />
-          <Tab label="5. GSTR-1A Amendments (#28)" />
+          <Tab label="GSTR-2B & Purchase Recon" />
+          <Tab label="GSTR-3B Summary & Tax" />
+          <Tab label="Books Validation" />
+          <Tab label="GSTR-3B Portal Filing" />
+          <Tab label="GSTR-1A Amendments" />
         </Tabs>
       </Paper>
 
-      {/* TAB 1 (#29): GSTR-2B Retrieval & Reconciliation */}
+      {/* TAB 1: GSTR-2B Retrieval & Reconciliation */}
       {tab === 0 && (
         <Box>
-          <Alert severity="info" sx={{ mb: 2, borderRadius: 2.5 }}>
-            <strong>How #29 Works:</strong> Download from GST Portal or Import GSTR-2B JSON into <code>gst_inward_supply</code>, then run Reconciliation to match supplier bills against your Purchase Invoices in <code>gst_transactions</code> and freeze ITC claim periods.
-          </Alert>
-
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25, alignItems: 'center', mb: 2.5 }}>
+          <Paper variant="outlined" sx={{ p: 1.5, mb: 2.5, display: 'flex', flexWrap: 'wrap', gap: 1.25, alignItems: 'center' }}>
             <Button
               size="small"
               variant="contained"
@@ -797,81 +797,96 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
             >
               Regenerate 2B
             </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              color="inherit"
-              startIcon={<DownloadOutlinedIcon />}
-              disabled={!activeGstin}
-              onClick={handleExportReconExcel}
-              sx={{ ml: 'auto' }}
-            >
-              Recon Excel
-            </Button>
-          </Box>
 
-          <Grid container spacing={2} sx={{ mb: 2.5 }}>
-            <Grid size={{ xs: 6, md: 3 }}>
-              <Paper variant="outlined" sx={{ p: 2, bgcolor: '#EFF6FF', borderColor: 'transparent' }}>
-                <Typography component="div" variant="caption" fontWeight={700} color="text.secondary">
-                  2B Inward Rows Saved
-                </Typography>
-                <Typography component="div" variant="h4" fontWeight={700} sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
-                  {inwardSupplies.length}
-                </Typography>
-              </Paper>
-            </Grid>
-            <Grid size={{ xs: 6, md: 3 }}>
-              <Paper variant="outlined" sx={{ p: 2, bgcolor: '#F0FDF4', borderColor: 'transparent' }}>
-                <Typography component="div" variant="caption" fontWeight={700} color="text.secondary">
-                  Matched / Reconciled
-                </Typography>
-                <Typography component="div" variant="h4" fontWeight={700} color="success.main" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
-                  {reconSummary.matched}
-                </Typography>
-              </Paper>
-            </Grid>
-            <Grid size={{ xs: 6, md: 3 }}>
-              <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFF1F2', borderColor: 'transparent' }}>
-                <Typography component="div" variant="caption" fontWeight={700} color="text.secondary">
-                  Only in Books (ITC Risk)
-                </Typography>
-                <Typography component="div" variant="h4" fontWeight={700} color="error.main" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
-                  {reconSummary.onlyBooks}
-                </Typography>
-              </Paper>
-            </Grid>
-            <Grid size={{ xs: 6, md: 3 }}>
-              <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFFBEB', borderColor: 'transparent' }}>
-                <Typography component="div" variant="caption" fontWeight={700} color="text.secondary">
-                  Only in 2B / Mismatch
-                </Typography>
-                <Typography component="div" variant="h4" fontWeight={700} sx={{ mt: 0.5, color: '#B45309', fontVariantNumeric: 'tabular-nums' }}>
-                  {reconSummary.only2b + reconSummary.mismatch}
-                </Typography>
-              </Paper>
-            </Grid>
-          </Grid>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto' }}>
+              <TextField
+                select
+                size="small"
+                label="Filter Status"
+                value={reconStatusFilter}
+                onChange={(e) => setReconStatusFilter(e.target.value)}
+                sx={{ minWidth: 165 }}
+              >
+                <MenuItem value="ALL">All Rows ({reconRows.length})</MenuItem>
+                <MenuItem value="ONLY_2B">Only in 2A/2B ({reconSummary.only2b})</MenuItem>
+                <MenuItem value="ONLY_BOOKS">Only in Books ({reconSummary.onlyBooks})</MenuItem>
+                <MenuItem value="MISMATCH">Mismatch ({reconSummary.mismatch})</MenuItem>
+                <MenuItem value="MATCHED">Matched ({reconSummary.matched})</MenuItem>
+              </TextField>
+              <Button
+                size="small"
+                variant="outlined"
+                color="inherit"
+                startIcon={<DownloadOutlinedIcon />}
+                disabled={!activeGstin}
+                onClick={handleExportReconExcel}
+              >
+                Export Excel
+              </Button>
+            </Box>
+          </Paper>
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+              gap: 2,
+              mb: 2.5,
+            }}
+          >
+            <Paper variant="outlined" sx={{ p: 2, bgcolor: '#EFF6FF', borderColor: '#DBEAFE' }}>
+              <Typography component="div" variant="caption" fontWeight={700} color="text.secondary">
+                2B Rows Imported
+              </Typography>
+              <Typography component="div" variant="h5" fontWeight={700} sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
+                {inwardSupplies.length}
+              </Typography>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 2, bgcolor: '#F0FDF4', borderColor: '#DCFCE7' }}>
+              <Typography component="div" variant="caption" fontWeight={700} color="text.secondary">
+                Matched / Reconciled
+              </Typography>
+              <Typography component="div" variant="h5" fontWeight={700} color="success.main" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
+                {reconSummary.matched}
+              </Typography>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFF1F2', borderColor: '#FFE4E6' }}>
+              <Typography component="div" variant="caption" fontWeight={700} color="text.secondary">
+                Only in Books (ITC Risk)
+              </Typography>
+              <Typography component="div" variant="h5" fontWeight={700} color="error.main" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
+                {reconSummary.onlyBooks}
+              </Typography>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFFBEB', borderColor: '#FEF3C7' }}>
+              <Typography component="div" variant="caption" fontWeight={700} color="text.secondary">
+                Only in 2B / Mismatch
+              </Typography>
+              <Typography component="div" variant="h5" fontWeight={700} sx={{ mt: 0.5, color: '#B45309', fontVariantNumeric: 'tabular-nums' }}>
+                {reconSummary.only2b + reconSummary.mismatch}
+              </Typography>
+            </Paper>
+          </Box>
 
           <TableContainer component={Paper} variant="outlined" sx={{ overflow: 'hidden' }}>
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                  <TableCell sx={{ fontWeight: 700 }}>Bill / Supplier GSTIN</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Books Doc</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>2B Record</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Bill &amp; Supplier GSTIN</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Books Invoice</TableCell>
                   <TableCell sx={{ fontWeight: 700 }} align="right">Books Taxable</TableCell>
                   <TableCell sx={{ fontWeight: 700 }} align="right">2B Taxable</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }} align="right">Difference</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Match Status</TableCell>
                   <TableCell sx={{ fontWeight: 700 }} align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {reconRows.length === 0 && (
+                {filteredReconRows.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
                       <Typography variant="body2" color="text.secondary">
-                        No reconciliation rows for {activeGstin || '—'} ({formatPeriodShort(activePeriod)}). Import GSTR-2B JSON or record Purchase Invoices, then click &ldquo;Run 2B Reconciliation&rdquo;.
+                        No reconciliation rows match the current filter for {activeGstin || '—'} ({formatPeriodShort(activePeriod)}).
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -880,11 +895,18 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
                   const style = matchChipStyle(row.match_status);
                   const isAccepted = row.action === 'Reconciled' || row.action === 'Accept';
                   const isIgnored = row.action === 'Ignored' || row.action === 'Ignore';
+                  const hasBoth = Boolean(row.books && row.inward);
+                  const taxDiff = hasBoth
+                    ? Number(row.books.taxable_value || 0) - Number(row.inward.taxable_value || 0)
+                    : null;
                   return (
                     <TableRow key={`${row.inward_supply || ''}-${row.purchase_invoice || ''}-${idx}`} hover>
                       <TableCell>
                         <Typography component="div" variant="body2" fontWeight={700}>
-                          {row.bill_no || '—'} ({row.bill_date || '—'})
+                          {row.bill_no || '—'}
+                          <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
+                            {row.bill_date || '—'}
+                          </Typography>
                         </Typography>
                         <Typography component="div" variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
                           {row.supplier_gstin || 'Unregistered'}
@@ -893,14 +915,21 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.78rem' }}>
                         {row.purchase_invoice || '—'}
                       </TableCell>
-                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.76rem' }}>
-                        {row.inward_supply || '—'}
-                      </TableCell>
                       <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                         {row.books ? fmt(row.books.taxable_value) : '—'}
                       </TableCell>
                       <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                         {row.inward ? fmt(row.inward.taxable_value) : '—'}
+                      </TableCell>
+                      <TableCell
+                        align="right"
+                        sx={{
+                          fontVariantNumeric: 'tabular-nums',
+                          fontWeight: taxDiff && Math.abs(taxDiff) > 0.01 ? 700 : 400,
+                          color: taxDiff && Math.abs(taxDiff) > 0.01 ? 'error.main' : 'text.secondary',
+                        }}
+                      >
+                        {taxDiff === null ? '—' : fmt(taxDiff)}
                       </TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.4 }}>
@@ -946,13 +975,9 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
         </Box>
       )}
 
-      {/* TAB 2 (#31): Automated Tax Liability & GSTR-3B Computation */}
+      {/* TAB 2: Automated Tax Liability & GSTR-3B Computation */}
       {tab === 1 && (
         <Box>
-          <Alert severity="info" sx={{ mb: 2, borderRadius: 2.5 }}>
-            <strong>How #31 Works:</strong> Computes Table 3.1 (Outward Sales + RCM), Table 4 (Eligible ITC vs Section 17(5) Reversal), and Net Cash Payable directly from <code>gst_transactions</code> and saves the draft to <code>gst_return_log</code>.
-          </Alert>
-
           <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
@@ -1121,13 +1146,9 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
         </Box>
       )}
 
-      {/* TAB 3 (#32): Return Validation Before Submission (Books Check Strict Mode) */}
+      {/* TAB 3: Return Validation Before Submission */}
       {tab === 2 && (
         <Box>
-          <Alert severity="info" sx={{ mb: 2, borderRadius: 2.5 }}>
-            <strong>How #32 Works:</strong> Before submitting GSTR-1 / GSTR-3B (<code>strict=true</code>), <code>assertBooksInSync</code> checks the latest <code>BOOKS_CHECK</code> record. Any missing invoice or tax mismatch blocks filing until re-verified.
-          </Alert>
-
           <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
               <TextField
@@ -1146,7 +1167,7 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
                   disabled={busy || !activeGstin}
                   onClick={() => handleRunBooksCheck(true)}
                 >
-                  Simulate ₹100 GL Mismatch
+                  Test ₹100 Mismatch
                 </Button>
                 <Button
                   size="small"
@@ -1156,7 +1177,7 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
                   disabled={busy || !activeGstin}
                   onClick={() => handleRunBooksCheck(false)}
                 >
-                  Run Strict Books Check (Sync)
+                  Run Books Check
                 </Button>
               </Box>
             </Box>
@@ -1223,7 +1244,7 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
                     </TableHead>
                     <TableBody>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 700 }}>NDE Books GL Ledger</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>NDE Books Ledger</TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(booksResult.totals?.books?.taxable_value)}</TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(booksResult.totals?.books?.igst)}</TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(booksResult.totals?.books?.cgst)}</TableCell>
@@ -1231,7 +1252,7 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(booksResult.totals?.books?.cess)}</TableCell>
                       </TableRow>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 700 }}>GST Core (gst_transactions)</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>GST Core</TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(booksResult.totals?.gst?.taxable_value)}</TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(booksResult.totals?.gst?.igst)}</TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(booksResult.totals?.gst?.cgst)}</TableCell>
@@ -1272,21 +1293,9 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
         </Box>
       )}
 
-      {/* TAB 4 (#30): GSTR-3B Preparation & Filing (Save -> Submit -> Offset -> File EVC) */}
+      {/* TAB 4: GSTR-3B Preparation & Filing (Save -> Submit -> Offset -> File EVC) */}
       {tab === 3 && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-          <Alert
-            severity="info"
-            sx={{ borderRadius: 2.5 }}
-            action={
-              <Button size="small" color="inherit" startIcon={<RocketLaunchOutlinedIcon />} onClick={() => onNavigate?.('month-end')}>
-                Open Month-End Wizard
-              </Button>
-            }
-          >
-            <strong>How #30 Works:</strong> Official GST Portal sequence: <strong>Save &rarr; Submit &rarr; Offset &rarr; File (EVC)</strong>. Live portal actions require GSP Returns credentials; without a live GSP key, run the simulated filing end-to-end inside the Month-End Wizard.
-          </Alert>
-
           <Paper variant="outlined" sx={{ p: 2.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 2 }}>
               <Typography variant="subtitle2" fontWeight={700}>
@@ -1507,13 +1516,9 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
         </Box>
       )}
 
-      {/* TAB 5 (#28): GSTR-1A Amendment Return */}
+      {/* TAB 5: GSTR-1A Amendment Return */}
       {tab === 4 && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-          <Alert severity="info" sx={{ borderRadius: 2.5 }}>
-            <strong>How #28 Works:</strong> Form <strong>GSTR-1A</strong> lets you add or amend outward supplies for the same tax period <em>after GSTR-1</em> and <em>before GSTR-3B filing</em>, updating your return history and generating a downloadable ARN PDF.
-          </Alert>
-
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
               <FormControlLabel
@@ -1631,7 +1636,7 @@ export function GstrAutomationPage({ onNavigate, onOpenRegistry }) {
                           <TableRow>
                             <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
                               <Typography variant="body2" color="text.secondary">
-                                No new or modified invoices found since GSTR-1. Toggle &ldquo;Include All Outward Sales&rdquo; to include existing invoices for testing.
+                                No new or modified invoices found since GSTR-1. Toggle &ldquo;Include All Outward Sales&rdquo; above to include all period invoices.
                               </Typography>
                             </TableCell>
                           </TableRow>

@@ -480,4 +480,7 @@ export const gstApi = {
   // Demo JWT Auth (single login endpoint)
   login: (payload) =>
     apiClient.post(`${GST_PREFIX}/auth/login`, payload),
+
+  sendTestEmail: (payload = {}) =>
+    apiClient.post(`${GST_PREFIX}/notifications/test-email`, payload),
 };

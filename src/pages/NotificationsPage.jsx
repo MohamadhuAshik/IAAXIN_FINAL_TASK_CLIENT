@@ -273,6 +273,21 @@ export function NotificationsPage({ onNavigate }) {
                             sx={{ height: 20, fontFamily: 'monospace', fontSize: '0.7rem' }}
                           />
                         )}
+                        {alert.email_status && (
+                          <Chip
+                            size="small"
+                            label={
+                              alert.email_status === 'sent'
+                                ? 'Email Sent'
+                                : alert.email_status === 'failed'
+                                  ? 'Email Failed'
+                                  : 'Email Skipped'
+                            }
+                            color={alert.email_status === 'sent' ? 'success' : alert.email_status === 'failed' ? 'error' : 'default'}
+                            variant="outlined"
+                            sx={{ height: 20, fontSize: '0.68rem', fontWeight: 600 }}
+                          />
+                        )}
                       </Stack>
 
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

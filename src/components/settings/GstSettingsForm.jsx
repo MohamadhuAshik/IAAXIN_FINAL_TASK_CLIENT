@@ -20,8 +20,10 @@ import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
+import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
+import { gstApi } from '../../api/gstApi.js';
 import {
   GST_SETTINGS_DEFAULTS,
   NIL_EXEMPT_TREATMENTS,
@@ -31,6 +33,12 @@ import { SectionCard } from '../ui/SectionCard.jsx';
 
 function toFormState(data) {
   const s = { ...GST_SETTINGS_DEFAULTS, ...(data || {}) };
+  const alertEmails = Array.isArray(s.alert_emails)
+    ? s.alert_emails
+    : String(s.alert_emails || '')
+        .split(/[,;\s]+/)
+        .map((x) => x.trim())
+        .filter(Boolean);
   return {
     ...s,
     e_invoice_applicable_from: s.e_invoice_applicable_from || '',
@@ -39,6 +47,9 @@ function toFormState(data) {
       ? s.e_waybill_threshold_for_intrastate
       : [],
     gst_uom_map: Array.isArray(s.gst_uom_map) ? s.gst_uom_map : [],
+    enable_email_alerts: s.enable_email_alerts ?? true,
+    send_vendor_followup_email: s.send_vendor_followup_email ?? true,
+    alert_emails_text: alertEmails.join(', '),
   };
 }
 
@@ -131,6 +142,8 @@ export function GstSettingsForm({
   onOpenRegistry,
 }) {
   const [form, setForm] = useState(() => toFormState(settings));
+  const [testEmailBusy, setTestEmailBusy] = useState(false);
+  const [testEmailMsg, setTestEmailMsg] = useState(null);
 
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -185,7 +198,39 @@ export function GstSettingsForm({
       enable_retry_einv_ewb_generation: Boolean(form.enable_retry_einv_ewb_generation),
       sandbox_mode: Boolean(form.sandbox_mode),
       gst_uom_map: form.gst_uom_map.filter((r) => r.uom?.trim() && r.gst_uom?.trim()),
+      enable_email_alerts: Boolean(form.enable_email_alerts),
+      send_vendor_followup_email: Boolean(form.send_vendor_followup_email),
+      alert_emails: String(form.alert_emails_text || '')
+        .split(/[,;\s]+/)
+        .map((x) => x.trim().toLowerCase())
+        .filter(Boolean),
     });
+  };
+
+  const handleSendTestEmail = async () => {
+    setTestEmailBusy(true);
+    setTestEmailMsg(null);
+    try {
+      const to = String(form.alert_emails_text || '')
+        .split(/[,;\s]+/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const res = await gstApi.sendTestEmail({
+        ...(to.length ? { to } : {}),
+        ...(primaryGstinEntry?.gstin && isOverrideMode ? { gstin: primaryGstinEntry.gstin } : {}),
+      });
+      if (res?.status === 'sent') {
+        setTestEmailMsg({ type: 'success', text: `Test email sent to ${(res.to || []).join(', ')} (${res.provider}).` });
+      } else if (res?.status === 'skipped') {
+        setTestEmailMsg({ type: 'warning', text: `Email skipped: ${res.reason || 'SMTP / Resend not configured on server.'}` });
+      } else {
+        setTestEmailMsg({ type: 'error', text: res?.error || 'Failed to send test email.' });
+      }
+    } catch (err) {
+      setTestEmailMsg({ type: 'error', text: err?.message || 'Test email request failed.' });
+    } finally {
+      setTestEmailBusy(false);
+    }
   };
 
   return (
@@ -593,6 +638,76 @@ export function GstSettingsForm({
                     Clear Per-GSTIN Overrides
                   </Button>
                 </Box>
+              )}
+            </Stack>
+          </SectionCard>
+        </Grid>
+
+        {/* Card 6: Email Alerts & Reminders */}
+        <Grid size={{ xs: 12 }}>
+          <SectionCard
+            icon={<MailOutlineRoundedIcon sx={{ fontSize: 17 }} />}
+            title="Email Reminders & Notifications"
+            subtitle="Automated emails for Due-Date Reminders, GST Notices, e-Waybill Expiry, Books Mismatch & Vendor ITC Follow-Ups"
+          >
+            <Stack spacing={1.75} divider={<Divider />} useFlexGap>
+              <Grid container spacing={2} alignItems="center">
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <SwitchRow
+                    title="Enable Automated Email Alerts"
+                    subtitle="Send HTML email reminders alongside in-app Notification Centre alerts"
+                    checked={form.enable_email_alerts}
+                    onChange={(v) => set('enable_email_alerts', v)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <SwitchRow
+                    title="Vendor Follow-Up Emails"
+                    subtitle="Allow emailing missing/mismatched GSTR-2B bills to suppliers"
+                    checked={form.send_vendor_followup_email}
+                    onChange={(v) => set('send_vendor_followup_email', v)}
+                  />
+                </Grid>
+              </Grid>
+
+              <SettingRow
+                title="Alert Recipient Emails"
+                subtitle="Comma-separated finance/compliance emails (falls back to server ALERT_EMAIL_TO or login email if empty)"
+                control={
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', width: { xs: '100%', sm: 420 } }}>
+                    <TextField
+                      placeholder="finance@company.com, ca@firm.com"
+                      value={form.alert_emails_text}
+                      onChange={(e) => set('alert_emails_text', e.target.value)}
+                      sx={{ flex: 1, minWidth: 220 }}
+                    />
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<MailOutlineRoundedIcon fontSize="small" />}
+                      disabled={testEmailBusy}
+                      onClick={handleSendTestEmail}
+                    >
+                      {testEmailBusy ? 'Sending...' : 'Send Test Email'}
+                    </Button>
+                  </Box>
+                }
+              />
+
+              {testEmailMsg && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    px: 1.5,
+                    py: 1,
+                    borderRadius: 1.5,
+                    bgcolor: testEmailMsg.type === 'success' ? '#DCFCE7' : testEmailMsg.type === 'warning' ? '#FEF3C7' : '#FFE4E6',
+                    color: testEmailMsg.type === 'success' ? '#166534' : testEmailMsg.type === 'warning' ? '#92400E' : '#9F1239',
+                    fontWeight: 600,
+                  }}
+                >
+                  {testEmailMsg.text}
+                </Typography>
               )}
             </Stack>
           </SectionCard>

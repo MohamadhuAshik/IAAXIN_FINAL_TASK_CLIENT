@@ -34,6 +34,9 @@ export const GST_SETTINGS_DEFAULTS = {
   enable_retry_einv_ewb_generation: true,
   sandbox_mode: false,
   gst_uom_map: [],
+  enable_email_alerts: true,
+  alert_emails: [],
+  send_vendor_followup_email: true,
 };
 
 export const GSTIN_FORMAT_REGEX = /^[0-9A-Z]{15}$/;
